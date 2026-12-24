@@ -1,0 +1,17 @@
+NOMADFLOW · PAQUETE WEB DE PRUEBA
+=================================
+Contenido: index.html (la app), manifest.webmanifest + icon-192.png + icon-512.png (para instalarla en el móvil) y sw.js (para que abra sin conexión).
+NO contiene datos personales: empieza vacía.
+
+PUBLICAR CON GITHUB PAGES (gratis)
+1. En github.com crea un repositorio nuevo, por ejemplo "nomadflow-prueba".
+2. Sube estos 5 archivos a la raíz del repositorio (Add file > Upload files). No subas esta nota si no quieres.
+3. En el repositorio: Settings > Pages > Source: "Deploy from a branch" > rama main, carpeta /(root) > Save.
+4. Espera 1-2 minutos. Tu dirección será https://TU-USUARIO.github.io/nomadflow-prueba/
+5. En el móvil, ábrela con Chrome (Android: menú > "Instalar aplicación") o Safari (iPhone: Compartir > "Añadir a pantalla de inicio").
+
+IMPORTANTE PARA PROBAR
+- Los viajes se guardan en cada móvil: todavía no se comparten entre personas (eso llegará con Supabase).
+- Con el repositorio público, cualquiera con el enlace puede ver el código. Para probar con amigos no pasa nada; no subas contraseñas ni claves.
+- Al subir una versión nueva puede tardar un minuto en verse; si no cambia, cierra y vuelve a abrir.
+- El mapa sigue siendo el esquemático. El mapa real con calles llega cuando haya dirección web y clave del proveedor.
