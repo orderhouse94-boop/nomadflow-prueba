@@ -468,7 +468,10 @@ h1{font-size:34px!important;letter-spacing:-1.2px!important;font-weight:700}
 body.wide .stage{padding:64px 24px 16px;align-items:stretch}
 body.wide .phone{zoom:1;width:min(1800px,100%);height:100%;border-radius:28px;display:grid;grid-template-rows:100%}
 body.wide #app{position:relative;inset:auto;min-width:0;height:100%;grid-row:1}
-body.wide #app.one{max-width:760px;width:100%;margin-inline:auto}
+body.wide #app.one{max-width:none;width:100%}
+body.wide #app.one .scroll{padding-inline:clamp(16px,5vw,90px)}
+body.wide #app.one .hd{padding-inline:clamp(16px,5vw,90px)}
+body.wide #app.one .nav{width:min(520px,calc(100% - 28px))}
 body.wide #app2,body.wide #app3{display:flex;flex-direction:column;min-width:0;position:relative;height:100%;grid-row:1}
 body.wide #app2:empty,body.wide #app3:empty{display:none}
 body:not(.wide) .split,body:not(.wide) #app3{display:none}
@@ -4503,7 +4506,7 @@ function saveLay(){try{localStorage.setItem(WLKEY,JSON.stringify(WL))}catch(e){}
 function layApply(){
   const ph=document.querySelector('.phone'),ord=WLS[WL.m],els={A:$('#app'),M:$('#app2'),Z:$('#app3')},sp=[$('#sp1'),$('#sp2')];
   if(!ph)return;
-  const cols=[];ord.forEach((z,i)=>{if(i)cols.push('8px');cols.push(z==='A'?layClamp(WL.a)+'px':z==='Z'?layClamp(WL.z)+'px':'minmax(280px,1fr)')});
+  const cols=[];ord.forEach((z,i)=>{if(i)cols.push('8px');cols.push(ord.length===1?'minmax(0,1fr)':z==='A'?layClamp(WL.a)+'px':z==='Z'?layClamp(WL.z)+'px':'minmax(280px,1fr)')});
   ph.style.gridTemplateColumns=cols.join(' ');
   let c=1;['A','M','Z'].forEach(z=>{els[z].style.display=ord.includes(z)?'':'none'});
   ord.forEach((z,i)=>{els[z].style.gridColumn=String(i*2+1);});
