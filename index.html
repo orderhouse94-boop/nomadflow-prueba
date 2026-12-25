@@ -362,9 +362,12 @@ textarea.in{height:auto;min-height:84px;padding:10px 12px;resize:vertical}
 .mapfila .chip{flex:none}
 .nota{margin-top:8px;font-size:12.5px;color:var(--muted);line-height:1.5}
 .nota summary{cursor:pointer;color:var(--primary);font-weight:600;padding:6px 0}
+.tut{text-align:left;padding:0}.tut .tp{display:block;position:relative;padding:0;color:#fff}.tut img{display:block;width:100%;aspect-ratio:390/500;object-fit:cover;object-position:top}.tut .tp i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:var(--primary);display:flex;align-items:center;justify-content:center}.tut .tp svg{width:22px;height:22px}
+.tutv{display:block;margin:0 auto;height:min(66vh,760px);max-width:100%;aspect-ratio:720/1558;border-radius:20px;background:#0C1511}
 .ejc{margin-top:14px}
 .ejc .tc{width:100%;margin-top:0}
 .maplibregl-ctrl-attrib{font-size:10px}
+.kidrow .chk.done>span:last-child{text-decoration:none;color:var(--ink);font-weight:600}
 .glbox{isolation:isolate;position:relative;aspect-ratio:358/430;background:var(--sea);overflow:hidden;touch-action:none}
 .glload{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--muted)}
 .glbox .glhost{position:absolute;inset:0;width:100%;height:100%}
@@ -1496,7 +1499,8 @@ function sheetHTML(){
     case 'demo':return demoSheet();
     case 'ej':return ejSheet();
     case 'usar':return usarSheet(t,sh);
-    case 'tuts':return sheetW('Cómo se usa',tutsHTML(),'','full');
+    case 'tuts':return sheetW('Cómo se usa','<div class="note" style="margin:0 0 12px">Vídeos de unos 15 segundos, sin sonido.</div>'+tutCards(),'','full');
+    case 'tut':return tutSheet(sh);
     case 'trip':return tripSheet(sh);
     case 'tripMenu':return tripMenuSheet(t);
     case 'addMenu':return addMenuSheet(t);
@@ -2030,8 +2034,17 @@ const STEPS=[
  ['Álbum de fotos','Sube desde la galería y elige la portada.'],
  ['Plantillas','Comparte un viaje como código e impórtalo.']
 ];
-const TUTS=[];
-function tutsHTML(){if(!TUTS.length)return '';return '<h2>Mini tutoriales</h2><div class="tuts">'+TUTS.map(v=>'<div class="tut"><video controls playsinline preload="metadata" src="'+v.src+'"></video><b>'+v.t+'</b><span>'+v.d+'</span></div>').join('')+'</div>'}
+const NET_ON=false;
+const TUTS=[
+ {f:'1-crea-tu-viaje',t:'Crea tu viaje',d:'Nombre, fechas y quién va'},
+ {f:'2-capas',t:'Capas fijas y variables',d:'Lo cerrado y lo que puede cambiar'},
+ {f:'3-gastos',t:'Gastos del grupo',d:'Apunta quién pagó y mira quién debe'},
+ {f:'4-mapa',t:'El mapa',d:'Paradas, fichas, recorrido y 3D'},
+ {f:'5-usa-un-ejemplo',t:'Usa un viaje de ejemplo',d:'Cópialo con tus fechas'}
+].concat(NET_ON?[{f:'6-invita-a-tu-grupo',t:'Invita a tu grupo',d:'Un enlace y todos ven lo mismo'}]:[]);
+const tutCards=()=>'<div class="tuts">'+TUTS.map((v,i)=>'<button class="tut" data-act="tutVer" data-i="'+i+'"><span class="tp"><img src="tutoriales/'+v.f+'.jpg" alt="" loading="lazy"><i>'+PLAYI+'</i></span><b>'+v.t+'</b><span>'+v.d+'</span></button>').join('')+'</div>';
+function tutsHTML(){return TUTS.length?'<h2>Vídeos de ayuda</h2>'+tutCards():''}
+function tutSheet(sh){const v=TUTS[sh.i];return sheetW(v.t,'<video class="tutv" controls autoplay muted playsinline poster="tutoriales/'+v.f+'.jpg" src="tutoriales/'+v.f+'.mp4"></video>','<button class="btn ghost" data-act="verTuts">Todos los vídeos</button><button class="btn" data-act="tutVer" data-i="'+((sh.i+1)%TUTS.length)+'">Siguiente</button>','full')}
 (function(){const b=document.getElementById('pitchbtn'),p=document.getElementById('pitch'),d=document.getElementById('pbd');if(!b)return;
  function set(o){p.classList.toggle('open',o);d.classList.toggle('on',o);b.setAttribute('aria-expanded',o?'true':'false')}
  b.addEventListener('click',()=>set(!p.classList.contains('open')));d.addEventListener('click',()=>set(false));
@@ -2042,7 +2055,6 @@ function pitchHTML(){
    '<div class="ctrls"><button class="btn tonal sm" data-act="theme">'+I.moon+'Tema oscuro</button><button class="btn ghost sm" data-act="reset">'+(ui.sure==='reset'?'Pulsa otra vez: se borra todo':'Borrar mis viajes')+'</button></div>'+
    '<div class="note">Versión de prueba. La IA todavía está simulada. Todo se guarda solo en este navegador.</div>';
 }
-const NET_ON=false;
 /* ---------- compartir por internet ----------
    Un viaje solo sale del móvil si alguien pulsa «Compartir por internet». Se manda sin gastos personales, facturas, fotos ni «Mi lista». */
 const NET={url:'https://ewcsqavpjnciofyemmlj.supabase.co',key:'sb_publishable_1GguoTN2L31WKfzMxIAPGw_vI_d1Ab9',st:{},busy:{},again:{},T:0},BKEY='nomadflow-sync-v1';
@@ -2355,6 +2367,7 @@ const A={
  usarViaje(){const t=T();openSheet({type:'usar',tp:Object.assign(toTemplate(t),{name:t.ejemplo?t.dest:t.name}),start:t.ejemplo?t.start:addDays(todayISO(),30)})},
  usarOk(){const sh=ui.sheet,s=val('f_ustart')||sh.start;let t;try{t=fromTemplate(sh.tp,s,val('f_uname').trim())}catch(e){toast('Este viaje no se puede copiar');return}S.trips.unshift(t);ui.sheet=null;ui.tripId=t.id;ui.screen='trip';ui.dayIdx=0;ui.open={};toast('Ya es tuyo: cambia lo que quieras');render()},
  verTuts(){openSheet({type:'tuts'})},
+ tutVer(el){const p=$('#pbd');if(p&&p.classList.contains('on'))p.click();openSheet({type:'tut',i:+el.dataset.i})},
  mapAlto(){ui.mapAlto=!ui.mapAlto;render()},
  mandar(el){const u=el.dataset.u,x=el.dataset.t;if(navigator.share)navigator.share({title:'NomadFlow',text:x,url:u}).catch(()=>{});else copy(x+' '+u)},
  async netCrear(){const sh=ui.sheet,t=T();if(!guard('admin')||sh.busy)return;sh.busy=1;render();const d=pubTrip(t);try{const r=await rpc('nf_crear',{p_datos:d});t.net={tk:r.edit,rd:r.read,ad:r.admin,sid:r.id,modo:'edit'};NB[t.id]={rev:r.rev,d};nbSave();const y=pers(t,yoDe(t));if(y)y.claimed=true;toast('Listo: ya puedes mandar el enlace')}catch(e){toast(netErr(e))}sh.busy=0;render()},
