@@ -355,7 +355,9 @@ textarea.in{height:auto;min-height:84px;padding:10px 12px;resize:vertical}
 .pay:first-child{border-top:0}
 .kv{display:flex;justify-content:space-between;align-items:baseline;padding:3px 0}
 .mapwrap{position:relative}
-.glbox.alto{aspect-ratio:auto;height:min(72vh,680px)}
+[data-theme=dark] .glbox .maplibregl-canvas{filter:brightness(.78) saturate(.85)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .glbox .maplibregl-canvas{filter:brightness(.78) saturate(.85)}}
+.glbox.alto{aspect-ratio:auto;height:min(58vh,680px)}
 .mapfila{margin-top:8px;gap:8px;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
 .mapfila .chip{flex:none}
 .nota{margin-top:8px;font-size:12.5px;color:var(--muted);line-height:1.5}
@@ -363,7 +365,7 @@ textarea.in{height:auto;min-height:84px;padding:10px 12px;resize:vertical}
 .ejc{margin-top:14px}
 .ejc .tc{width:100%;margin-top:0}
 .maplibregl-ctrl-attrib{font-size:10px}
-.glbox{position:relative;aspect-ratio:358/430;background:var(--sea);overflow:hidden;touch-action:none}
+.glbox{isolation:isolate;position:relative;aspect-ratio:358/430;background:var(--sea);overflow:hidden;touch-action:none}
 .glload{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--muted)}
 .glbox .glhost{position:absolute;inset:0;width:100%;height:100%}
 .glbox.placing .maplibregl-canvas{cursor:crosshair}
@@ -1073,7 +1075,8 @@ function worldData(){if(_WD)return _WD;const f=Math.pow(10,GEO.p);
     while(i<sr.length){x+=rd();y+=rd();p.push(x/f,y/f)}
     let b=[1e9,1e9,-1e9,-1e9];for(let j=0;j<p.length;j+=2){b=[Math.min(b[0],p[j]),Math.min(b[1],p[j+1]),Math.max(b[2],p[j]),Math.max(b[3],p[j+1])]}
     return {p,b}})}));return _WD}
-function allStopsOf(t){const s=[];t.days.forEach((d,i)=>{sortedItems(d,t).forEach(it=>{[it].concat(it.subs||[]).forEach(x=>{if(x.lat!=null&&x.lon!=null)s.push({it:x,di:i,par:it})})})});return s}
+function allStopsOf(t){const s=[];t.days.forEach((d,i)=>{sortedItems(d,t).forEach(it=>{[it].concat(it.subs||[]).forEach(x=>{if(x.lat!=null&&x.lon!=null)s.push({it:x,di:i,par:it})})})});return ordenaDia(s,t)}
+const ordenaDia=(s,t)=>{const h=q=>q.it.time||q.par.time||'';return s.map((q,i)=>[q,i]).sort((a,b)=>a[0].di-b[0].di||(!t.days[a[0].di].manual&&h(a[0])&&h(b[0])&&h(a[0])!==h(b[0])?(h(a[0])<h(b[0])?-1:1):a[1]-b[1])).map(q=>q[0])};
 const SCAT={comer:['Comer','#D99A2B','<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-2.5 5-2.5 8H17v10"/>'],dormir:['Dormir','#8E5A9B','<path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/>'],transporte:['Transporte','#1F9D8F','<rect x="4" y="4" width="16" height="13" rx="2"/><path d="M4 11h16M7 20v-3M17 20v-3"/><circle cx="8" cy="14" r=".6"/><circle cx="16" cy="14" r=".6"/>'],visita:['Visitas','#1F6F4A','<path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/>']};
 function stopCat(s){const x=s.it,tt=norm(x.title||'');if(x.cat&&SCAT[x.cat])return x.cat;
   const t0=T();if(t0&&tt.length>3){for(const d of t0.days)for(const r of d.items){if(r.type==='reserva'&&r.kind&&r!==x){const rt=norm(r.title||'');if(rt.length>3&&(rt.includes(tt)||tt.includes(rt.replace(/\s*\(.*$/,'').trim()))){if(r.kind==='alojamiento')return 'dormir';if(r.kind==='restaurante')return 'comer';if(r.kind==='transporte')return 'transporte'}}}}
@@ -1082,7 +1085,7 @@ function stopCat(s){const x=s.it,tt=norm(x.title||'');if(x.cat&&SCAT[x.cat])retu
   if(/\b(aeropuerto|estacion|tren|bus|autobus|barco|ferry|ferri|muelle|pier|taxi|vuelo|traslado|espera en|embarcadero|gasolinera|parking|tuk)\b/.test(tt))return 'transporte';
   const k=x.kind||(s.par&&s.par.kind)||'';return k==='alojamiento'?'dormir':k==='restaurante'?'comer':k==='transporte'?'transporte':'visita'}
 const catIco=(c,sz,col)=>'<svg viewBox="0 0 24 24" width="'+sz+'" height="'+sz+'" fill="none" stroke="'+col+'" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px" aria-hidden="true">'+SCAT[c][2]+'</svg>';
-function routeStops(t){const s=[];t.days.forEach((d,i)=>{if(ui.mapDay!=='all'&&ui.mapDay!==i)return;sortedItems(d,t).forEach(it=>{[it].concat(it.subs||[]).forEach(x=>{if(x.lat!=null&&x.lon!=null)s.push({it:x,di:i,par:it})})})});return (ui.mapCat&&ui.mapCat!=='all')?s.filter(q=>stopCat(q)===ui.mapCat):s}
+function routeStops(t){const s=[];t.days.forEach((d,i)=>{if(ui.mapDay!=='all'&&ui.mapDay!==i)return;sortedItems(d,t).forEach(it=>{[it].concat(it.subs||[]).forEach(x=>{if(x.lat!=null&&x.lon!=null)s.push({it:x,di:i,par:it})})})});s.splice(0,s.length,...ordenaDia(s,t));return (ui.mapCat&&ui.mapCat!=='all')?s.filter(q=>stopCat(q)===ui.mapCat):s}
 function mapSVG(t,stops){
   const W=358,H=400,v=ui.mapV||{z:1,clon:null,clat:null};
   const bsrc=stops.length?stops:allStopsOf(t),lat0=bsrc.length?bsrc.reduce((a,s)=>a+s.it.lat,0)/bsrc.length:30,k=Math.cos(lat0*Math.PI/180);
@@ -1282,7 +1285,7 @@ function glLoadLib(){
   GL.libP=one(GLLIB[0]).catch(()=>one(GLLIB[1])).catch(e=>{GL.libP=null;throw e});return GL.libP}
 function glWorldGJ(){if(GL.gj)return GL.gj;const f=[];worldData().forEach(c=>c.r.forEach(r=>{const co=[];for(let i=0;i<r.p.length;i+=2)co.push([r.p[i],r.p[i+1]]);if(co.length<3)return;co.push(co[0]);f.push({type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[co]}})}));return GL.gj={type:'FeatureCollection',features:f}}
 function glFallbackStyle(){const d=effTheme()==='dark';return {version:8,sources:{w:{type:'geojson',data:glWorldGJ()}},layers:[{id:'bg',type:'background',paint:{'background-color':d?'#16262c':'#cfe3ea'}},{id:'land',type:'fill',source:'w',paint:{'fill-color':d?'#2a3a33':'#f1eee3'}},{id:'bord',type:'line',source:'w',paint:{'line-color':d?'#4b5f55':'#a9b8b2','line-width':0.7}}]}}
-async function glStyle(){try{const c=new AbortController(),to=setTimeout(()=>c.abort(),6000);const r=await fetch(effTheme()==='dark'?GLSTYLE.replace('liberty','dark'):GLSTYLE,{signal:c.signal});clearTimeout(to);if(!r.ok)throw new Error('http');return {style:await r.json(),fall:false}}catch(e){return {style:glFallbackStyle(),fall:true}}}
+async function glStyle(){try{const c=new AbortController(),to=setTimeout(()=>c.abort(),6000);const r=await fetch(GLSTYLE,{signal:c.signal});clearTimeout(to);if(!r.ok)throw new Error('http');return {style:await r.json(),fall:false}}catch(e){return {style:glFallbackStyle(),fall:true}}}
 const glStops=()=>{const t=T();return t?routeStops(t):[]};
 const glVis=()=>glStops().map((s,i)=>Object.assign({n:i+1},s)).filter((s,i)=>!GL.trav||i>=GL.trav.i);
 async function glInit(){
@@ -1293,7 +1296,7 @@ async function glInit(){
     GL.host=document.createElement('div');GL.host.className='glhost';slot.appendChild(GL.host);
     const opt={container:GL.host,style:st.style,center:[15,25],zoom:1.2,minZoom:0.4,maxZoom:19,dragRotate:false,pitchWithRotate:false,renderWorldCopies:false,fadeDuration:0,attributionControl:st.fall?{compact:true,customAttribution:'Contornos: Natural Earth'}:{compact:true}};
     const m=new maplibregl.Map(opt);m.touchZoomRotate.disableRotation();
-    GL.map=m;GL.dark=effTheme();GL.fall=st.fall;GL.tileErr=0;GL.state='ready';
+    GL.map=m;GL.fall=st.fall;GL.tileErr=0;GL.state='ready';
     m.on('load',()=>{const at=GL.host&&GL.host.querySelector('.maplibregl-ctrl-attrib');if(at){at.classList.remove('maplibregl-compact-show');at.removeAttribute('open')}GL.ready=true;glAddLayers();glSync(true);glMarks();glOverlay();glUI();m.resize()});
     m.on('moveend',()=>{if(GL.ready)glMarks()});
     m.on('error',e=>{const msg=String(e&&e.error&&(e.error.message||e.error)||'');if(/fetch|network|tile|40\d|50\d/i.test(msg)){GL.tileErr++;if(GL.tileErr===3&&!GL.fall){GL.fall=true;glOverlay()}}});
@@ -1313,7 +1316,7 @@ function glFit(anim){if(!GL.ready)return;const m=GL.map,t=T();let st=glStops();i
   if(!st.length){m.easeTo({center:[15,25],zoom:1.2,duration:d});return}
   if(st.length===1){m.easeTo({center:[st[0].it.lon,st[0].it.lat],zoom:13,duration:d});return}
   const b=new maplibregl.LngLatBounds();st.forEach(s=>b.extend([s.it.lon,s.it.lat]));
-  m.fitBounds(b,{padding:{top:48,bottom:60,left:40,right:60},maxZoom:15,duration:d})}
+  m.fitBounds(b,{padding:{top:48,bottom:60,left:40,right:84},maxZoom:15,duration:d})}
 function glSync(force){if(!GL.ready)return;const st=glStops(),sig=[ui.mapDay,ui.mapCat||'',st.map(s=>s.it.id+':'+s.it.lat+':'+s.it.lon).join('|')].join('#');
   if(!force&&sig===GL.sig)return;const first=!GL.sig;GL.sig=sig;if(GL.trav)glEnd(false);glRouteData();glFit(!first)}
 function glPin(s){const c=stopCat(s),col=SCAT[c][1],sel=ui.mapSel===s.it.id,el=document.createElement('div');el.className='gm';el.style.zIndex=sel?5:1;
@@ -1330,9 +1333,11 @@ function glMarks(){if(!GL.ready)return;GL.mk.forEach(x=>x.remove());GL.mk=[];con
   cl.forEach(c=>{const lo=c.m.reduce((a,s)=>a+s.it.lon,0)/c.m.length,la=c.m.reduce((a,s)=>a+s.it.lat,0)/c.m.length;
     GL.mk.push(new maplibregl.Marker({element:c.m.length===1?glPin(c.m[0]):glClu(c)}).setLngLat([lo,la]).addTo(m))})}
 function glListSel(){document.querySelectorAll('.stop[data-act="mapSel"]').forEach(b=>b.classList.toggle('sel',b.dataset.id===ui.mapSel))}
-function glPick(id){ui.mapSel=ui.mapSel===id?null:id;glMarks();glOverlay();glListSel()}
+function glPick(id){ui.mapSel=ui.mapSel===id?null:id;glMarks();glOverlay();glListSel();glVer()}
+/* deja el sitio elegido por encima de su ficha */
+function glVer(z){const s=ui.mapSel&&glStops().find(x=>x.it.id===ui.mapSel),c=$('.glcard');if(s)GL.map.easeTo({center:[s.it.lon,s.it.lat],offset:[0,c?-c.offsetHeight/2:0],zoom:z?Math.max(GL.map.getZoom(),z):GL.map.getZoom(),duration:500})}
 function glFocusSel(){if(!GL.ready)return;glMarks();glOverlay();glListSel();const id=ui.mapSel;if(!id)return;
-  const s=glStops().find(x=>x.it.id===id);if(s)GL.map.flyTo({center:[s.it.lon,s.it.lat],zoom:Math.max(GL.map.getZoom(),14.5),duration:700})}
+  const s=glStops().find(x=>x.it.id===id);if(s)glVer(14.5)}
 function glClick(e){if(!ui.placing)return;const t=T(),f=t&&findItem(t,ui.placing);
   if(f){f.it.lat=+e.lngLat.lat.toFixed(6);f.it.lon=+e.lngLat.lng.toFixed(6);ui.mapSel=f.it.id;toast('Listo: «'+(f.it.title||'sitio')+'» está situado')}
   ui.placing=null;render();glFocusSel()}
@@ -1362,7 +1367,7 @@ async function glRun(my){
     GL.trav.i=i;ui.mapSel=null;GL.trav.msg='De «'+glShort(A.it.title)+'» a «'+glShort(B.it.title)+'» · '+(km<1?Math.round(km*1000)+' m':Math.round(km)+' km');
     glMarks();glRouteData();glOverlay();glListSel();
     const bb=new maplibregl.LngLatBounds().extend(a).extend(b);
-    GL.map.fitBounds(bb,{padding:{top:70,bottom:90,left:60,right:70},maxZoom:16,duration:1000});
+    GL.map.fitBounds(bb,{padding:{top:84,bottom:70,left:60,right:90},maxZoom:16,duration:1000});
     if(!await glTick(1100,my))return;
     if(!GL.vm){const el=document.createElement('div');el.className='gtrav';el.style.zIndex=9;GL.vm=new maplibregl.Marker({element:el}).setLngLat(a).addTo(GL.map)}
     const el=GL.vm.getElement();el.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#1F6F4A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+VEH[v]+'</svg>';GL.vm.setLngLat(a);
@@ -1374,7 +1379,6 @@ async function glRun(my){
 function glEnd(done){GL.run++;if(GL.vm){GL.vm.remove();GL.vm=null}GL.trav=null;
   if(GL.ready){glMarks();glRouteData();glOverlay();glUI();if(done){toast('Recorrido terminado');glFit(true)}}}
 function glAttach(){const slot=$('.glbox');if(!slot)return;
-  if(GL.map&&GL.ready&&GL.dark!==effTheme()){glDestroy()}
   if(!GL.map){glInit();return}
   if(GL.host.parentNode!==slot)slot.appendChild(GL.host);
   slot.classList.toggle('placing',!!ui.placing);
@@ -1461,7 +1465,7 @@ function routeHTML(t){
   '<div class="days" style="padding-top:12px"><button class="chip'+(ui.mapDay==='all'?' on':'')+'" data-act="mapDay" data-i="all" style="flex:none">Todo</button>'+t.days.map((d,i)=>'<button class="chip'+(ui.mapDay===i?' on':'')+'" data-act="mapDay" data-i="'+i+'" style="flex:none">Día '+(i+1)+'</button>').join('')+'</div>'+
   '<div class="days" style="padding-top:2px">'+[['all','Todo'],['comer','Comer'],['dormir','Dormir'],['transporte','Transporte'],['visita','Visitas']].map(c=>'<button class="chip'+((ui.mapCat||'all')===c[0]?' on':'')+'" data-act="mapCat" data-c="'+c[0]+'" style="flex:none">'+(SCAT[c[0]]?catIco(c[0],14,SCAT[c[0]][1]):'')+c[1]+'</button>').join('')+'</div>'+
   '<div class="map mapwrap">'+(gl?'<div class="glbox'+(ui.mapAlto?' alto':'')+'"><div class="glload">Cargando mapa…</div></div><div id="glov"></div>':'<div class="mapbox">'+mapSVG(t,stops)+'</div>')+'<div class="mapctl"><button data-act="mapZoom" data-d="1" aria-label="Acercar">'+I.plus+'</button><button data-act="mapZoom" data-d="-1" aria-label="Alejar">'+I.minus+'</button><button data-act="mapWorld" aria-label="Ver el mundo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></button><button data-act="mapReset" aria-label="Ver todo">'+I.target+'</button>'+(gl?'<button data-act="mapAlto" aria-label="'+(ui.mapAlto?'Mapa más pequeño':'Mapa más grande')+'"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(ui.mapAlto?'<path d="M4 14h6v6M20 10h-6V4M14 10l6-6M10 14l-6 6"/>':'<path d="M14 4h6v6M10 20H4v-6M20 4l-6 6M4 20l6-6"/>')+'</svg></button>':'')+'</div></div>'+
-  (gl?'<div class="row mapfila"><button class="chip" data-act="mapPlay">'+PLAYI+'Ver recorrido</button><button class="chip" data-act="mapStop" hidden>'+STOPI+'Parar</button><button class="chip" data-act="map3d">3D</button><button class="chip" data-act="mapEng">Mapa ligero</button></div><details class="nota"><summary>Cómo funciona este mapa</summary>Pellizca o usa + y − para acercar. Toca un sitio para ver su ficha y abrirlo en Apple Maps o Google Maps. «Ver recorrido» va de parada en parada en línea recta. «3D» inclina el mapa y, de cerca, levanta los edificios. «Mapa ligero» funciona sin internet. Mapa: OpenStreetMap.</details>':'<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="chip'+(ui.mapLab!==false?' on':'')+'" data-act="mapLab">Nombres en el mapa</button><button class="chip" data-act="mapEng">Mapa con calles</button><button class="chip'+(ui.layOpen?' on':'')+'" data-act="layToggle">Capas '+(ui.layOpen?'▴':'▾')+'</button></div>'+(ui.layOpen?'<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">'+LAYS.map(q=>'<button class="chip'+((ui.mapLay||{})[q[0]]!==false?' on':'')+'" data-act="mapLay" data-k="'+q[0]+'">'+q[1]+'</button>').join('')+'</div>':'')+'<div class="note" style="margin-top:6px">Mapa ligero con capas (funciona sin internet): países, regiones, ciudades, ríos, carreteras principales, zonas urbanas y aeropuertos. '+((ui.mapCache&&ui.mapCache.scz>900)?'<b>Con tanto zoom ya no hay más detalle aquí: pulsa «Mapa con calles» (necesita internet).</b>':(zoomed?'Arrastra para mover el mapa.':'Acerca para ver más capas.'))+'</div>')+(stops.length?'<a class="btn tonal" style="margin-top:10px;text-decoration:none" href="'+terrainURL(stops)+'" target="_blank" rel="noopener noreferrer">'+I.pin+'Ver este mapa con relieve (Google Maps)</a>':'')+
+  (gl?'<div class="row mapfila"><button class="chip" data-act="mapPlay">'+PLAYI+'Ver recorrido</button><button class="chip" data-act="mapStop" hidden>'+STOPI+'Parar</button><button class="chip" data-act="map3d">3D</button><button class="chip" data-act="mapEng">Mapa ligero</button></div><details class="nota"><summary>Cómo funciona este mapa</summary>Pellizca o usa + y − para acercar. Toca un sitio para ver su ficha y abrirlo en Apple Maps o Google Maps. «Ver recorrido» va de parada en parada en línea recta. «3D» inclina el mapa y, de cerca, levanta los edificios. «Mapa ligero» funciona sin internet. Mapa: OpenStreetMap.</details>':'<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="chip'+(ui.mapLab!==false?' on':'')+'" data-act="mapLab">Nombres en el mapa</button><button class="chip" data-act="mapEng">Mapa con calles</button><button class="chip'+(ui.layOpen?' on':'')+'" data-act="layToggle">Capas '+(ui.layOpen?'▴':'▾')+'</button></div>'+(ui.layOpen?'<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">'+LAYS.map(q=>'<button class="chip'+((ui.mapLay||{})[q[0]]!==false?' on':'')+'" data-act="mapLay" data-k="'+q[0]+'">'+q[1]+'</button>').join('')+'</div>':'')+'<div class="note" style="margin-top:6px">Mapa ligero con capas (funciona sin internet): países, regiones, ciudades, ríos, carreteras principales, zonas urbanas y aeropuertos. '+((ui.mapCache&&ui.mapCache.scz>900)?'<b>Con tanto zoom ya no hay más detalle aquí: pulsa «Mapa con calles» (necesita internet).</b>':(zoomed?'Arrastra para mover el mapa.':'Acerca para ver más capas.'))+'</div>')+(stops.length?'<a class="btn tonal" style="margin-top:10px;text-decoration:none" href="'+terrainURL(stops)+'" target="_blank" rel="noopener noreferrer">'+I.pin+'Ver el relieve en Google Maps</a>':'')+
   navCard(t)+'<div class="card" style="margin-top:12px;padding-top:4px;padding-bottom:4px">'+(stops.length?stops.map((s,i)=>'<button class="stop'+(ui.mapSel===s.it.id?' sel':'')+'" data-act="mapSel" data-id="'+s.it.id+'"><span class="n num">'+(i+1)+'</span><span style="min-width:0"><b style="display:block;font-size:14px;overflow-wrap:anywhere">'+catIco(stopCat(s),14,SCAT[stopCat(s)][1])+esc(s.it.title)+'</b><span class="mut num">Día '+(s.di+1)+(s.it.time?' · '+esc(s.it.time):'')+(i?' · '+Math.round(hav([stops[i-1].it.lat,stops[i-1].it.lon],[s.it.lat,s.it.lon]))+' km desde la anterior':'')+'</span></span></button>').join(''):'<div class="empty">Ningún sitio de este filtro tiene ubicación todavía.</div>')+'</div>'+unlocHTML(t)+'</div>'+navHTML('route');
 }
 
@@ -2149,7 +2153,8 @@ porto:{name:'Oporto en 4 días',dest:'Oporto',region:'pt',n:4,dow:4,budget:1500,
    eR('Casa Guedes','20:30','restaurante',46,2,'Bocadillos de cerdo asado · Praça dos Poveiros 130',41.146,-8.60346)]],
   ['Ribeira y bodegas',[
    eC('fija','Entradas con hora','11:00','ciruela',[
-    eR('Palácio da Bolsa','11:00','actividad',56,1,'14 € por persona, visita guiada',41.14131,-8.616),
+    eR('Palácio da Bolsa','11:00','actividad',56,1,'14 € por persona, visita guiada',41.14131,-8.616)]),
+   eC('fija','Bodega con hora','18:00','ciruela',[
     eR('Bodega Cálem: visita, 2 vinos y fado','18:00','actividad',112,0,'28 € por persona · reservar con antelación',41.13802,-8.61098)]),
    eR('Café Santiago','13:30','restaurante',68,3,'Francesinha, unos 17 € por persona con bebida · Rua de Passos Manuel 226',41.14643,-8.60477),
    eC('variable','Paseo por la Ribeira','15:30','turquesa',[
