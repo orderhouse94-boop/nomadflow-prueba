@@ -4092,7 +4092,7 @@ function shareSheet(t,sh){
   return sheetW('Compartir como plantilla',
    '<div class="sub" style="margin-top:0">Quien tenga este código puede crear su propio viaje con tu itinerario. No incluye gastos, fotos ni participantes.</div>'+
    '<textarea class="in code" id="codeBox" readonly aria-label="Código de la plantilla" style="margin-top:12px">'+esc(sh.code)+'</textarea>',
-   '<button class="btn" data-act="copyCode">'+I.copy+'Copiar código</button>');
+   linkBtn()+'<button class="btn tonal" data-act="copyCode">'+I.copy+'Copiar código</button>');
 }
 function backupCode(){return 'NFB.'+btoa(unescape(encodeURIComponent(JSON.stringify({v:1,me:S.me,prefs:S.prefs||[],ptags:S.ptags||[],trips:S.trips}))))}
 function backupSheet(sh){const n=S.trips.length,kb=Math.round(sh.code.length/1024);
@@ -4105,7 +4105,7 @@ function backupSheet(sh){const n=S.trips.length,kb=Math.round(sh.code.length/102
    '<button class="btn tonal" data-act="copyCode">'+I.copy+'Copiar código</button><button class="btn" data-act="doRestore">Restaurar</button>')}
 function importSheet(){
   return sheetW('Importar o unirte a un viaje',
-   '<div class="sub" style="margin-top:0">Pega el código que te hayan compartido. Si es una invitación (NF2.…) entras al viaje y eliges quién eres; si es una plantilla (NF1.…) creas tu propio viaje.</div><textarea class="in code" id="f_code" placeholder="NF1.…" aria-label="Código de la plantilla" style="margin-top:12px"></textarea>'+fld('Fecha de salida (solo si es una plantilla)','<input class="in" id="f_start" type="date" value="'+addDays(todayISO(),30)+'">'),
+   '<div class="sub" style="margin-top:0">Pega el código que te hayan compartido. Si es una invitación (NF2.…) entras al viaje y eliges quién eres; si es una plantilla (NF1.…) creas tu propio viaje.</div><textarea class="in code" id="f_code" placeholder="NF1.…" aria-label="Código de la plantilla" style="margin-top:12px">'+esc(ui.preCode||'')+'</textarea>'+fld('Fecha de salida (solo si es una plantilla)','<input class="in" id="f_start" type="date" value="'+addDays(todayISO(),30)+'">'),
    '<button class="btn ghost" data-act="closeSheet">Cancelar</button><button class="btn" data-act="doImport">Continuar</button>');
 }
 
@@ -4432,7 +4432,10 @@ function joinBanner(t){
   return '<div class="joinb" role="region" aria-label="Unirte al viaje"><b style="font-size:16px">Te has unido a «'+esc(t.name)+'»</b><div class="mut" style="margin:4px 0 10px">¿Quién eres? Elige tu nombre y entrarás con tu perfil, con tus gastos y tu reparto tal como los dejó quien montó el viaje. Así no se crean duplicados.</div>'+
    (free.length?'<div class="chips">'+free.map(p=>'<button class="chip" data-act="joinAs" data-id="'+p.id+'">'+av(p,22)+esc(p.name)+'</button>').join('')+'</div>':'<div class="note">Todos los nombres ya tienen dueño.</div>')+
    (ui.joinNew?'<div style="display:flex;gap:8px;margin-top:10px"><input class="in" id="f_jname" maxlength="30" placeholder="Tu nombre" aria-label="Tu nombre"><button class="btn" data-act="joinNew">Unirme</button></div>':'<button class="btn tonal sm" style="margin-top:10px" data-act="joinNewOpen">No estoy en la lista</button>')+'</div>'}
-function inviteSheet(t,sh){return sheetW('Invitar al viaje','<div class="sub" style="margin-top:0">Con este código, quien lo reciba se une al viaje completo: itinerario, participantes, gastos y reparto. Al entrar le preguntamos «¿Quién eres?» y elige su nombre, sin duplicar a nadie. No incluye gastos personales, facturas ni fotos.</div><textarea class="in code" id="codeBox" readonly aria-label="Código de invitación" style="margin-top:12px">'+esc(sh.code)+'</textarea><div class="note" style="margin-top:8px">De momento la invitación es este código y cada persona trabaja con su propia copia. Más adelante será un enlace con el viaje sincronizado.</div>','<button class="btn" data-act="copyCode">'+I.copy+'Copiar código</button>')}
+const PUBURL='https://orderhouse94-boop.github.io/nomadflow-prueba/';
+function linkOf(code){const base=/^https?:/.test(location.protocol)?location.origin+location.pathname:PUBURL;return base+'#'+code}
+function linkBtn(){return '<button class="btn tonal" data-act="copyLink">'+I.copy+'Copiar enlace</button>'+(navigator.share?'<button class="btn" data-act="shareLink">Enviar enlace…</button>':'')}
+function inviteSheet(t,sh){return sheetW('Invitar al viaje','<div class="sub" style="margin-top:0">Con este código, quien lo reciba se une al viaje completo: itinerario, participantes, gastos y reparto. Al entrar le preguntamos «¿Quién eres?» y elige su nombre, sin duplicar a nadie. No incluye gastos personales, facturas ni fotos.</div><textarea class="in code" id="codeBox" readonly aria-label="Código de invitación" style="margin-top:12px">'+esc(sh.code)+'</textarea><div class="note" style="margin-top:8px">De momento la invitación es este código y cada persona trabaja con su propia copia. Al pulsar el enlace se abre NomadFlow con el viaje listo para unirse. Más adelante estará sincronizado.</div>',linkBtn()+'<button class="btn tonal" data-act="copyCode">'+I.copy+'Copiar código</button>')}
 
 /* ---------- modo agencia ---------- */
 const AGKEY='nomadflow-agency-v1';
@@ -4499,7 +4502,7 @@ function agTripHTML(t){
   '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn tonal sm" data-act="agOpenTrip" data-id="'+t.id+'">Abrir el viaje</button><button class="btn tonal sm" data-act="agInvMod" data-id="'+t.id+'">Código para moderador</button></div>'+
   '<div class="note" style="margin-top:12px">De momento cada móvil guarda su propia copia: no ves lo que apunta cada cliente. Cuando conectemos la nube, podréis ver quién ha abierto la tarjeta y retirarla.</div></div>'}
 function agCardSheet(sh){
-  return sheetW(sh.title,'<div class="sub" style="margin-top:0">'+esc(sh.sub)+'</div><textarea class="in code" id="codeBox" readonly aria-label="Código de la tarjeta" style="margin-top:12px;min-height:120px">'+esc(sh.code)+'</textarea><div class="note" style="margin-top:8px">El cliente abre NomadFlow, pulsa el icono de importar (flecha hacia abajo) y pega este código. No incluye gastos, precios del grupo, facturas ni a otras personas.</div>','<button class="btn" data-act="copyCode">'+I.copy+'Copiar</button>')}
+  return sheetW(sh.title,'<div class="sub" style="margin-top:0">'+esc(sh.sub)+'</div><textarea class="in code" id="codeBox" readonly aria-label="Código de la tarjeta" style="margin-top:12px;min-height:120px">'+esc(sh.code)+'</textarea><div class="note" style="margin-top:8px">El cliente abre NomadFlow, pulsa el icono de importar (flecha hacia abajo) y pega este código. No incluye gastos, precios del grupo, facturas ni a otras personas. También puedes enviarle el enlace: al pulsarlo se abre la tarjeta.</div>',linkBtn()+'<button class="btn tonal" data-act="copyCode">'+I.copy+'Copiar código</button>')}
 
 function enc(o){return 'NF1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
 function dec(c){c=String(c).trim();if(!c.startsWith('NF1.'))throw new Error('formato');return JSON.parse(decodeURIComponent(escape(atob(c.slice(4)))))}
@@ -4927,6 +4930,8 @@ const A={
    const ex=t.people.find(p=>p.name.toLowerCase()===n.toLowerCase());if(ex){toast('Ya hay alguien llamado «'+ex.name+'». Si eres tú, pulsa tu nombre en la lista.');return}
    const id=pers(t,S.me)?'u'+uid():S.me;t.people.push(Object.assign(P(id,n,'editor',t.people.length%5),{claimed:true}));S.me=id;delete t.join;ui.joinNew=false;toast('¡Bienvenido, '+n+'!');render()},
  copyCode(){copy(ui.sheet.code)},
+ copyLink(){copy(linkOf(ui.sheet.code))},
+ shareLink(){const u=linkOf(ui.sheet.code);try{navigator.share({title:'NomadFlow',text:'Te invito a un viaje en NomadFlow:',url:u}).catch(()=>{})}catch(e){copy(u)}},
  openBackup(){openSheet({type:'backup',code:backupCode(),mode:'add'})},
  doRestore(){const raw=val('f_bk').trim();if(!raw){toast('Pega primero el código de la copia (empieza por NFB.)');return}
   if(raw.startsWith('NF1.')||raw.startsWith('NF2.')){const el=document.getElementById('f_code');if(!el){const tmp=document.createElement('input');tmp.id='f_code';tmp.value=raw;tmp.hidden=true;document.body.appendChild(tmp)}else el.value=raw;A.doImport();const tp=document.getElementById('f_code');if(tp&&tp.hidden)tp.remove();toast('Ese código era de plantilla o invitación (sin gastos). Para copiar todo usa el código que empieza por NFB.');return}
@@ -5100,6 +5105,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.sheet)closeSheet
 delete S.fresh;
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 applyTheme();
+try{const h=decodeURIComponent((location.hash||'').slice(1)).trim();if(/^NF[123]\.[A-Za-z0-9+\/=_-]{20,}$/.test(h)){ui.preCode=h;ui.sheet={type:'import'};try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}}catch(e){}
 render();
 })();
 </script>
