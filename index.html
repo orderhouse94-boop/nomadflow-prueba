@@ -493,7 +493,7 @@ body.wide .nav{left:50%;right:auto;width:min(380px,calc(100% - 28px));transform:
 @media (min-width:1100px){
   .laybtn{display:flex;position:fixed;right:14px;top:18px;z-index:31;align-items:center;gap:8px;min-height:44px;padding:0 16px 0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 14px/1 inherit;box-shadow:0 6px 18px -8px rgba(15,31,23,.4);cursor:pointer}
   .laybtn:hover{border-color:var(--primary)}
-  .laypop{position:fixed;right:14px;top:70px;z-index:32;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px;box-shadow:0 20px 50px -18px rgba(15,31,23,.5);display:grid;grid-template-columns:repeat(5,86px);gap:10px}
+  .laypop{position:fixed;right:14px;top:70px;z-index:32;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px;box-shadow:0 20px 50px -18px rgba(15,31,23,.5);display:grid;grid-template-columns:repeat(6,86px);gap:10px}
   .laypop[hidden]{display:none}
   .lo{border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:5px;align-items:stretch;color:var(--ink);font:600 11px/1.2 inherit}
   .lo:hover{border-color:var(--primary)}.lo.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--bg))}
@@ -2943,7 +2943,7 @@ const catCol=c=>String(c[2]).startsWith('--')?'var('+c[2]+')':c[2];
 const catDot=c=>'<span class="cdot" style="background:'+catCol(c)+'"></span>';
 const CATS={viaje:['Viaje','plane','#3B6EA5'],alojamiento:['Alojamiento','bed','#8E5A9B'],comida:['Comida','fork','#D99A2B'],transporte:['Transporte','bus','#1F9D8F'],ocio:['Ocio','ticket','#D9558B'],compras:['Compras','bag','#C8553D'],otros:['Otros','coin','#7C8A84']};
 const AVC=['#1F6F4A','#B5560A','#2F7DA8','#8A3FA0','#5A7A12'];
-const ROLE={admin:'Admin',editor:'Editor',lector:'Lector'};
+const ROLE={admin:'Admin',editor:'Editor',lector:'Lector',cliente:'Cliente'};
 
 /* ---------- imágenes generadas ---------- */
 const PAL=[['#1F6F4A','#C5E86C','#0F3D2A'],['#0F4C5C','#9BE0D6','#06242C'],['#B5560A','#F2C879','#5C2A04'],['#2B2D42','#A9B4C8','#14151F'],['#7A2E8E','#FFB3CB','#3B1346'],['#1F3FFF','#C9D2FF','#0B1A80'],['#2E5E3A','#F5D98B','#16301D'],['#8A3B2A','#FFD6A5','#3D160D']];
@@ -3057,8 +3057,8 @@ let S=load()||seed();
 let ui={screen:'home',tripId:null,dayIdx:0,sheet:null,expTab:'resumen',catF:null,mapDay:'all',mapSel:null,photoDay:'all',q:'',open:{},sure:null};
 const T=()=>S.trips.find(t=>t.id===ui.tripId);
 const role=(t)=>{t=t||T();const p=t&&t.people.find(p=>p.id===S.me);return p?p.role:'lector'};
-const can=(k,t)=>{const r=role(t);return k==='admin'?r==='admin':r!=='lector'};
-function guard(k){if(can(k))return true;toast(k==='admin'?'Solo el Admin puede hacer esto':'Tu rol es Lector: puedes ver y votar');return false}
+const can=(k,t)=>{const r=role(t);if(k==='admin')return r==='admin';if(k==='mine')return r!=='lector';return r!=='lector'&&r!=='cliente'};
+function guard(k){if(can(k))return true;toast(role()==='cliente'?'Este viaje lo organiza tu agencia. Tú puedes añadir tus gastos personales.':k==='admin'?'Solo el Admin puede hacer esto':'Tu rol es Lector: puedes ver y votar');return false}
 const pers=(t,id)=>t.people.find(p=>p.id===id);
 const meP=()=>{for(const t of S.trips){const p=t.people.find(p=>p.id===S.me);if(p)return p}return {name:S.myName||'Tú',c:0}};
 const pname=(t,id)=>{const p=pers(t,id);return p?p.name:'?'};
@@ -3091,7 +3091,7 @@ const backBtn=act=>'<button class="ib" data-act="'+act+'" aria-label="Volver">'+
 function homeHTML(){
   const me=meP();
   return hdr('<span style="font-weight:700;font-size:20px;letter-spacing:-.6px">NomadFlow<span style="color:var(--primary)">.</span></span>',
-    '<button class="ib" data-act="openAI" aria-label="Itinerario con IA">'+I.spark+'</button><button class="ib" data-act="openBackup" aria-label="Copia de seguridad: pasar mis viajes a otro dispositivo">'+I.share+'</button><button class="ib" data-act="openImport" aria-label="Importar plantilla">'+I.download+'</button><button class="ib" data-act="openDemo" aria-label="Menú de la demo">'+I.more+'</button>')+
+    ''+(AG.on?'<button class="ib" data-act="openAgency" aria-label="Modo agencia">'+I.people+'</button>':'')+'<button class="ib" data-act="openAI" aria-label="Itinerario con IA">'+I.spark+'</button><button class="ib" data-act="openBackup" aria-label="Copia de seguridad: pasar mis viajes a otro dispositivo">'+I.share+'</button><button class="ib" data-act="openImport" aria-label="Importar plantilla">'+I.download+'</button><button class="ib" data-act="openDemo" aria-label="Menú de la demo">'+I.more+'</button>')+
   '<div class="scroll"><h2 class="t">'+(S.trips.length?(me.name==='Tú'?'Tus viajes':'Hola, '+esc(me.name)):'Te damos la bienvenida')+'</h2><div class="sub">'+(!S.trips.length?'Organiza tu próxima escapada en grupo':S.trips.length+(S.trips.length===1?' viaje · ':' viajes · ')+new Set(S.trips.flatMap(t=>t.people.map(p=>p.name))).size+(new Set(S.trips.flatMap(t=>t.people.map(p=>p.name))).size===1?' persona en tus viajes':' personas en tus viajes'))+'</div>'+
   '<input class="search" id="q" data-in="search" placeholder="Buscar viaje o destino" value="'+esc(ui.q)+'" aria-label="Buscar viaje">'+
   '<div id="tripList">'+tripListHTML()+'</div></div>'+
@@ -3115,8 +3115,8 @@ function navHTML(active){
 function tripHeader(t,back){
   const pend=t.proposals.filter(p=>p.status==='pending').length;
   return hdr(backBtn(back||'home'),
-   '<button class="ib pri" data-act="openAI" aria-label="Itinerario con IA">'+I.spark+'</button>'+
-   '<button class="ib" data-act="openProps" aria-label="Propuestas">'+I.vote+(pend?'<span class="badge">'+pend+'</span>':'')+'</button>'+
+   (role(t)==='cliente'?'':'<button class="ib pri" data-act="openAI" aria-label="Itinerario con IA">'+I.spark+'</button>')+
+   (role(t)==='cliente'?'':'<button class="ib" data-act="openProps" aria-label="Propuestas">'+I.vote+(pend?'<span class="badge">'+pend+'</span>':'')+'</button>')+
    '<button class="ib" data-act="openPeople" aria-label="Participantes">'+I.people+'</button>'+
    '<button class="ib" data-act="openTripMenu" aria-label="Más opciones">'+I.more+'</button>');
 }
@@ -3124,15 +3124,15 @@ function tripHTML(t){
   const sp=spent(t),pct=t.budget?Math.min(100,sp/t.budget*100):0,b=balances(t)[S.me]||0;
   const d=t.days[ui.dayIdx]||t.days[0];if(d&&t.days[ui.dayIdx]==null)ui.dayIdx=0;
   return tripHeader(t)+'<div class="scroll">'+
-  '<h2 class="t">'+esc(t.name)+'</h2><div class="sub num">'+fshort(t.start)+' – '+fshort(t.end)+' · '+t.people.length+' viajeros<span class="role">'+(can('edit')?'Tú: '+ROLE[role()]:'Solo lectura')+'</span></div>'+joinBanner(t)+remBanner(t)+
-  '<button class="card mini" data-act="screen" data-s="expenses"><div class="between"><span style="font-size:13px"><b class="num">'+eur(sp)+'</b> <span style="color:var(--muted)">'+(t.budget?'de '+eur(t.budget):'gastados · sin presupuesto')+'</span></span><span class="num '+(b>=0?'pos':'neg')+'" style="font-size:12px">'+(Math.abs(b)<0.005?'Estás en paz':(b>0?'Te deben ':'Debes ')+eur(Math.abs(b)))+'</span></div><div class="bar'+(t.budget&&sp>t.budget?' over':'')+'"><i style="width:'+pct+'%"></i></div></button>'+
+  '<h2 class="t">'+esc(t.name)+'</h2><div class="sub num">'+fshort(t.start)+' – '+fshort(t.end)+(role()==='cliente'?'':' · '+t.people.length+' viajeros')+'<span class="role">'+(role()==='cliente'?'Tarjeta de cliente':can('edit')?'Tú: '+ROLE[role()]:'Solo lectura')+'</span></div>'+joinBanner(t)+agencyBox(t)+remBanner(t)+
+  (role(t)==='cliente'?'<button class="card mini" data-act="screen" data-s="expenses"><div class="between"><span style="font-size:13px"><b class="num">'+eur(sumE(t.expenses.filter(e=>e.personal)))+'</b> <span style="color:var(--muted)">mis gastos personales</span></span><span class="mut" style="font-size:12px;margin:0">Solo tú los ves</span></div></button>':'')+(role(t)==='cliente'?'':'<button class="card mini" data-act="screen" data-s="expenses"><div class="between"><span style="font-size:13px"><b class="num">'+eur(sp)+'</b> <span style="color:var(--muted)">'+(t.budget?'de '+eur(t.budget):'gastados · sin presupuesto')+'</span></span><span class="num '+(b>=0?'pos':'neg')+'" style="font-size:12px">'+(Math.abs(b)<0.005?'Estás en paz':(b>0?'Te deben ':'Debes ')+eur(Math.abs(b)))+'</span></div><div class="bar'+(t.budget&&sp>t.budget?' over':'')+'"><i style="width:'+pct+'%"></i></div></button>')+
   nextCard(t)+'<div class="days" role="tablist">'+t.days.map((x,i)=>'<button class="dchip'+(i===ui.dayIdx?' on':'')+'" data-act="day" data-i="'+i+'"><i>Día</i><b class="num">'+(i+1)+'</b></button>').join('')+(can('edit')?'<button class="dchip add" data-act="addDay" aria-label="Añadir día">'+I.plus+'</button>':'')+'</div>'+
   (d?dayHTML(t,d):'<div class="empty">Este viaje aún no tiene días.</div>')+'</div>'+
   navHTML('');
 }
 function dayHTML(t,d){
   const items=sortedItems(d,t);
-  return '<div class="dayhd"><span class="dt">'+esc(d.title)+' · '+fshort(d.date)+'</span><span class="tot num">'+eur(dayTotal(t,d))+'</span></div>'+
+  return '<div class="dayhd"><span class="dt">'+esc(d.title)+' · '+fshort(d.date)+'</span><span class="tot num">'+(role(t)==='cliente'?'':eur(dayTotal(t,d)))+'</span></div>'+
   '<div class="dact"><button class="btn tonal sm" data-act="dayPhotos">'+I.photo+'Fotos</button>'+(can('edit')?'<button class="btn sm" data-act="addItemMenu">'+I.plus+'Añadir</button><button class="ib plain" data-act="editDay" aria-label="Editar día" style="width:34px;height:34px">'+I.edit+'</button>':'')+'</div>'+(can('edit')&&items.length>1?'<div class="hint">Mantén pulsado un elemento y arrástralo para cambiar el orden.'+(d.manual?' <button class="chip" style="height:26px;font-size:12px" data-act="autoOrder">Orden manual · ordenar por hora</button>':'')+'</div>':'')+
   (items.length?'<div class="tl">'+items.map(it=>itemHTML(it,t)).join('')+'</div>':'<div class="card empty">Día libre. Añade una reserva, un lugar o una nota, o pide ideas a la IA.<div style="margin-top:12px;display:flex;gap:8px;justify-content:center"><button class="btn sm" data-act="openAI">'+I.spark+'Pedir ideas</button></div></div>');
 }
@@ -3263,7 +3263,7 @@ function expensesHTML(t){
       '<div class="note" style="margin-top:8px">Los pagos propuestos son el mínimo de transferencias para dejar a todos en paz.</div>'+
       ((t.settlements||[]).length?'<h2 class="t" style="font-size:15px;margin-top:20px">Pagos registrados</h2><div class="card" style="margin-top:8px;padding-top:4px;padding-bottom:4px">'+t.settlements.map((s,i)=>'<div class="bal" style="grid-template-columns:1fr auto auto"><span>'+esc(pname(t,s.from))+' → '+esc(pname(t,s.to))+'</span><b class="num">'+eur(s.amount)+'</b><button class="ib plain" style="width:30px;height:30px" data-act="undoSettle" data-i="'+i+'" aria-label="Deshacer pago">'+I.x+'</button></div>').join('')+'</div>':'');
   }
-  return hdr(backBtn('toTrip'),can('edit')?'<button class="btn sm" data-act="newExpense">'+I.plus+'Gasto</button>':'')+
+  return hdr(backBtn('toTrip'),can('mine')?'<button class="btn sm" data-act="newExpense">'+I.plus+'Gasto</button>':'')+
   '<div class="scroll"><h2 class="t">Gastos</h2><div class="sub num">'+eur(sp)+' en total · '+gx(t).length+' gastos'+(()=>{const p=(t.expenses||[]).filter(e=>e.personal).length;return p?' · '+p+(p===1?' personal fuera del reparto':' personales fuera del reparto'):''})()+(t.budget?' · presupuesto '+eur(t.budget):'')+'</div>'+
   '<div class="tabs">'+tabs.map(x=>'<button class="'+(ui.expTab===x[0]?'on':'')+'" data-act="expTab" data-t="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>'+body+'</div>'+navHTML('expenses');
 }
@@ -3855,6 +3855,7 @@ function sheetHTML(){
     case 'pie':return pieSheet(t,sh);
     case 'file':return fileSheet(t,sh);
     case 'invite':return inviteSheet(t,sh);
+    case 'agCard':return agCardSheet(sh);
     case 'assign':return assignSheet(t,sh);
     case 'rem':return remSheet(t,sh);
     case 'sugg':return suggSheet(t,sh);
@@ -3875,6 +3876,8 @@ function demoSheet(){
   return sheetW('Opciones',
    '<div class="note" style="margin-top:0">Versión de prueba. Tus viajes se guardan solo en este navegador: haz una copia de vez en cuando con el botón «Copia».</div>'+
    '<div class="opt" style="margin-top:12px"><span class="oi">'+I.moon+'</span><span style="flex:1"><b>Tema oscuro</b><span class="m">Alterna entre claro y oscuro</span></span><button class="sw'+(effTheme()==='dark'?' on':'')+'" data-act="theme" aria-label="Tema oscuro"></button></div>'+
+   '<div class="opt" style="margin-top:8px"><span class="oi">'+I.people+'</span><span style="flex:1"><b>Modo agencia</b><span class="m">Para organizar viajes de clientes. Muestra el botón en el inicio</span></span><button class="sw'+(AG.on?' on':'')+'" data-act="agToggle" aria-label="Modo agencia"></button></div>'+
+   '<div class="card" style="margin-top:12px"><b>Cómo se financia NomadFlow</b><div class="mut" style="margin:4px 0 0">NomadFlow es gratis para viajar en grupo y no vende tus datos. Más adelante, algunos enlaces de reserva podrán darnos una pequeña comisión si reservas desde ellos, sin que pagues más. Siempre llevarán la etiqueta «enlace de afiliado». Las agencias podrán tener un plan de pago para entregar tarjetas a sus clientes.</div></div>'+
    '<div class="lbl" style="margin-top:14px">Recorrido guiado</div><div class="steps" style="margin-top:6px">'+stepsHTML()+'</div>',
    '<button class="btn ghost" data-act="reset">'+(ui.sure==='reset'?'Pulsa otra vez: se borran todos tus viajes':'Borrar todos mis viajes')+'</button>','full');
 }
@@ -3980,6 +3983,10 @@ function brochureSave(open){
 }
 function tripMenuSheet(t){
   const o=(i,a,ti,m)=>'<button class="opt" data-act="'+a+'"><span class="oi">'+i+'</span><span><b>'+ti+'</b><span class="m">'+m+'</span></span></button>';
+  if(role(t)==='cliente')return sheetW('Opciones del viaje',
+   o(I.note,'brochureDl','Descargar folleto sin conexión','Tu itinerario completo en un archivo para llevar en el móvil, sin red')+
+   o(I.photo,'brochureOpen','Ver folleto o guardarlo en PDF','Se abre en otra pestaña; desde ahí puedes imprimirlo')+
+   o(I.trash,'delTrip',ui.sure==='del'?'Pulsa de nuevo para quitar de mi móvil':'Quitar este viaje de mi móvil','Solo se borra de tu móvil'));
   return sheetW('Opciones del viaje',
    o(I.edit,'editTrip','Editar viaje','Nombre, fechas, presupuesto y portada')+
    o(I.note,'brochureDl','Descargar folleto sin conexión','Tu itinerario completo en un archivo para llevar en el móvil, sin red')+
@@ -4426,6 +4433,74 @@ function joinBanner(t){
    (free.length?'<div class="chips">'+free.map(p=>'<button class="chip" data-act="joinAs" data-id="'+p.id+'">'+av(p,22)+esc(p.name)+'</button>').join('')+'</div>':'<div class="note">Todos los nombres ya tienen dueño.</div>')+
    (ui.joinNew?'<div style="display:flex;gap:8px;margin-top:10px"><input class="in" id="f_jname" maxlength="30" placeholder="Tu nombre" aria-label="Tu nombre"><button class="btn" data-act="joinNew">Unirme</button></div>':'<button class="btn tonal sm" style="margin-top:10px" data-act="joinNewOpen">No estoy en la lista</button>')+'</div>'}
 function inviteSheet(t,sh){return sheetW('Invitar al viaje','<div class="sub" style="margin-top:0">Con este código, quien lo reciba se une al viaje completo: itinerario, participantes, gastos y reparto. Al entrar le preguntamos «¿Quién eres?» y elige su nombre, sin duplicar a nadie. No incluye gastos personales, facturas ni fotos.</div><textarea class="in code" id="codeBox" readonly aria-label="Código de invitación" style="margin-top:12px">'+esc(sh.code)+'</textarea><div class="note" style="margin-top:8px">De momento la invitación es este código y cada persona trabaja con su propia copia. Más adelante será un enlace con el viaje sincronizado.</div>','<button class="btn" data-act="copyCode">'+I.copy+'Copiar código</button>')}
+
+/* ---------- modo agencia ---------- */
+const AGKEY='nomadflow-agency-v1';
+let AG=(()=>{try{const r=JSON.parse(localStorage.getItem(AGKEY));if(r&&typeof r==='object')return {on:!!r.on,name:String(r.name||'').slice(0,60),clients:r.clients&&typeof r.clients==='object'?r.clients:{}}}catch(e){}return {on:false,name:'',clients:{}}})();
+function agSave(){try{localStorage.setItem(AGKEY,JSON.stringify(AG))}catch(e){}}
+const agList=id=>(AG.clients[id]=AG.clients[id]||[]);
+function toCard(t,cl){
+  const c=toInvite(t).t;
+  const clean=l=>(l||[]).filter(i=>i.type!=='gasto').map(i=>{
+    delete i.invoice;delete i.estCost;delete i.expId;delete i.cost;
+    if(i.type==='lista')i.checks=(i.checks||[]).map(k=>({t:k.t,done:false}));
+    if(i.children)i.children=i.children.map(k=>{const o=Object.assign({},k);delete o.cost;return o});
+    if(i.subs)i.subs=clean(i.subs);
+    return i});
+  c.days.forEach(d=>{d.items=clean(d.items)});
+  c.expenses=[];c.photos=[];c.proposals=[];c.settlements=[];c.budget=0;c.draft=false;delete c.join;delete c.mine;
+  c.people=[{id:cl.id,name:cl.name,c:0,role:'cliente',claimed:true}];
+  c.agency={name:AG.name||'Tu agencia',pkg:cl.pkg>0?cl.pkg:0,note:(cl.note||'').slice(0,300)};
+  c.card=true;c.cardKey=t.id+':'+cl.id;
+  return {v:'card',t:c}}
+const encCard=o=>'NF3.'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+function decCard(c){c=String(c).trim();if(!c.startsWith('NF3.'))throw new Error('formato');return JSON.parse(decodeURIComponent(escape(atob(c.slice(4)))))}
+function joinCard(o){
+  const t=o&&o.t;if(!t||o.v!=='card'||!Array.isArray(t.days)||!Array.isArray(t.people)||t.people.length!==1||!t.cardKey)throw new Error('tarjeta');
+  t.people[0].role='cliente';t.expenses=[];t.photos=[];t.proposals=[];t.settlements=[];
+  const old=S.trips.find(x=>x.cardKey===t.cardKey);
+  if(old){
+    const oldDays={};old.days.forEach(d=>{oldDays[d.id]=d});
+    t.days.forEach(d=>{const od=oldDays[d.id];if(od)d.items=d.items.concat(od.items.filter(i=>i.type==='gasto'))});
+    const keepIds=new Set(old.expenses.map(e=>e.id)),dayIds=new Set(t.days.map(d=>d.id));
+    old.expenses.forEach(e=>{if(e.dayId&&!dayIds.has(e.dayId))e.dayId=null});
+    const me=old.people[0];
+    ['name','dest','start','end','cover','days','rkinds','agency'].forEach(k=>{if(t[k]!==undefined)old[k]=t[k];else delete old[k]});
+    old.people=[me];
+    return {t:old,upd:true}}
+  t.id=nid('t');t.join=false;
+  meEn(t,t.people[0].id);
+  S.trips.unshift(t);return {t,upd:false}}
+function agencyBox(t){
+  if(!t.agency)return '';const a=t.agency;
+  return '<div class="card" style="margin-top:12px;border-left:4px solid var(--primary)"><span class="tag">Organizado por</span><div class="between"><b style="font-size:16px">'+esc(a.name)+'</b>'+(a.pkg>0?'<b class="num">'+eur(a.pkg)+'</b>':'')+'</div>'+(a.pkg>0?'<div class="mut" style="margin:2px 0 0">Tu paquete</div>':'')+(a.note?'<div class="mut" style="margin:6px 0 0">'+esc(a.note)+'</div>':'')+'<div class="note" style="margin-top:8px">Aquí solo ves tu parte del viaje. Lo que apuntes en «Dinero» es solo tuyo: nadie más lo ve, ni la agencia.</div></div>'}
+function agencyHTML(){
+  const ts=S.trips.filter(t=>!t.card);
+  const sel=ts.find(t=>t.id===ui.agTrip);
+  if(sel)return agTripHTML(sel);
+  return hdr(backBtn('home'),'')+
+  '<div class="scroll"><h2 class="t">Modo agencia</h2><div class="sub">Entrega a cada cliente una tarjeta de su viaje</div>'+
+  '<div class="card" style="margin-top:12px"><b>Cómo funciona</b><div class="mut" style="margin:4px 0 0">1) Monta el viaje como siempre. 2) Aquí añades a tus clientes. 3) Generas una tarjeta por cliente y se la mandas. Cada cliente ve el itinerario y <b>solo sus propios gastos</b>; no puede cambiar el viaje ni ve a los demás.</div></div>'+
+  fld('Nombre de tu agencia','<input class="in" id="ag_name" maxlength="60" value="'+esc(AG.name)+'" placeholder="Ej. Viajes Alex y compañía" data-in="agName">')+
+  '<h2 class="t" style="font-size:16px;margin-top:18px">Viajes de la agencia</h2>'+
+  (ts.length?ts.map(t=>{const n=agList(t.id).length,sent=agList(t.id).filter(c=>c.at).length;return '<button class="card" style="display:block;width:100%;text-align:left;margin-top:8px" data-act="agTrip" data-id="'+t.id+'"><div class="between"><b>'+esc(t.name||'Viaje')+'</b><span class="tag">'+n+(n===1?' cliente':' clientes')+'</span></div><div class="mut" style="margin:2px 0 0">'+esc(t.dest||'')+' · '+fshort(t.start)+' – '+fshort(t.end)+(n?' · '+sent+' de '+n+' tarjetas entregadas':'')+'</div></button>'}).join(''):'<div class="card empty" style="margin-top:8px">Todavía no tienes viajes. Crea uno desde el inicio y vuelve aquí.</div>')+
+  '</div>'}
+function agTripHTML(t){
+  const L=agList(t.id);
+  return hdr('<button class="ib" data-act="agBack" aria-label="Volver">'+I.back+'</button>','')+
+  '<div class="scroll"><h2 class="t">'+esc(t.name||'Viaje')+'</h2><div class="sub num">'+fshort(t.start)+' – '+fshort(t.end)+' · '+L.length+' clientes</div>'+
+  '<div class="note" style="margin-top:8px">Si cambias el itinerario, vuelve a generar la tarjeta y mándala: al abrirla, el cliente se queda con los cambios <b>y conserva sus gastos</b>.</div>'+
+  '<h2 class="t" style="font-size:16px;margin-top:16px">Clientes</h2>'+
+  (L.length?L.map(c=>'<div class="card" style="margin-top:8px"><div class="between"><b>'+esc(c.name)+'</b><span class="tag">'+(c.at?'Entregada '+esc(c.at):'Sin entregar')+'</span></div>'+(c.pkg>0?'<div class="mut" style="margin:2px 0 0">Paquete: '+eur(c.pkg)+'</div>':'')+(c.note?'<div class="mut" style="margin:2px 0 0">'+esc(c.note)+'</div>':'')+
+   '<div style="display:flex;gap:8px;margin-top:8px"><button class="btn sm" data-act="agCard" data-id="'+c.id+'">'+I.copy+'Tarjeta</button><button class="btn tonal sm" data-act="agDel" data-id="'+c.id+'">'+(ui.sure==='ag'+c.id?'Pulsa de nuevo':'Quitar')+'</button></div></div>').join(''):'<div class="card empty" style="margin-top:8px">Aún no hay clientes en este viaje.</div>')+
+  '<div class="card" style="margin-top:12px"><b>Añadir cliente</b>'+fld('Nombre',inp('ag_cn','','maxlength="40" placeholder="Nombre del cliente"'))+fld('Importe del paquete (€, opcional)',inp('ag_cp','','type="number" min="0" step="0.01" placeholder="Lo que paga por el viaje"'))+fld('Nota para el cliente (opcional)','<textarea class="in" id="ag_cx" maxlength="300" rows="2" placeholder="Ej. Pago en 2 plazos. Punto de encuentro: terminal 1"></textarea>')+'<button class="btn block" data-act="agAdd">'+I.plus+'Añadir cliente</button></div>'+
+  (L.length?'<button class="btn tonal block" style="margin-top:12px" data-act="agAll">'+I.copy+'Tarjetas de todos los clientes</button>':'')+
+  '<h2 class="t" style="font-size:16px;margin-top:18px">Moderadores</h2><div class="mut" style="margin:2px 0 8px">Para que tu compañero gestione este viaje contigo: añádelo como participante con rol Admin y mándale un código de invitación. Él sí ve todo.</div>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn tonal sm" data-act="agOpenTrip" data-id="'+t.id+'">Abrir el viaje</button><button class="btn tonal sm" data-act="agInvMod" data-id="'+t.id+'">Código para moderador</button></div>'+
+  '<div class="note" style="margin-top:12px">De momento cada móvil guarda su propia copia: no ves lo que apunta cada cliente. Cuando conectemos la nube, podréis ver quién ha abierto la tarjeta y retirarla.</div></div>'}
+function agCardSheet(sh){
+  return sheetW(sh.title,'<div class="sub" style="margin-top:0">'+esc(sh.sub)+'</div><textarea class="in code" id="codeBox" readonly aria-label="Código de la tarjeta" style="margin-top:12px;min-height:120px">'+esc(sh.code)+'</textarea><div class="note" style="margin-top:8px">El cliente abre NomadFlow, pulsa el icono de importar (flecha hacia abajo) y pega este código. No incluye gastos, precios del grupo, facturas ni a otras personas.</div>','<button class="btn" data-act="copyCode">'+I.copy+'Copiar</button>')}
+
 function enc(o){return 'NF1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
 function dec(c){c=String(c).trim();if(!c.startsWith('NF1.'))throw new Error('formato');return JSON.parse(decodeURIComponent(escape(atob(c.slice(4)))))}
 const str=(v,n)=>String(v==null?'':v).slice(0,n||200);
@@ -4495,9 +4570,9 @@ function tour(i){
 
 /* ---------- render ---------- */
 let lastKey='',lastPitch='';
-const WQ=window.matchMedia('(min-width:1100px)'),wide=()=>WQ.matches;
-const WLS={'2':['A','M'],'2r':['M','A'],'3':['A','M','Z'],'3c':['Z','M','A'],'1a':['A']};
-const WLN={'2':'Lista y mapa','2r':'Mapa y lista','3':'Tres zonas','3c':'Mapa en medio','1a':'Solo lista'};
+const WQ=window.matchMedia('(min-width:1100px)'),wide=()=>WQ.matches&&WL.m!=='app';
+const WLS={'2':['A','M'],'2r':['M','A'],'3':['A','M','Z'],'3c':['Z','M','A'],'1a':['A'],'app':['A']};
+const WLN={'2':'Lista y mapa','2r':'Mapa y lista','3':'Tres zonas','3c':'Mapa en medio','1a':'Solo lista','app':'Modo app'};
 const WLKEY='nomadflow-layout-v1';
 let WL=(()=>{let o={};try{o=JSON.parse(localStorage.getItem(WLKEY)||'{}')||{}}catch(e){}return {m:WLS[o.m]?o.m:'2',a:+o.a||500,z:+o.z||380,z3:['expenses','lists','photos'].includes(o.z3)?o.z3:'expenses'}})();
 const layHas=z=>WLS[WL.m].includes(z);
@@ -4516,7 +4591,7 @@ function layApply(){
 }
 function layRender(){
   const pop=$('#laypop');if(!pop)return;
-  const mini=m=>'<span class="mini">'+WLS[m].map(z=>'<i class="'+z.toLowerCase()+'" style="flex:'+(z==='M'?2:1)+'"></i>').join('')+'</span>';
+  const mini=m=>m==='app'?'<span class="mini"><i class="a" style="flex:none;width:26px;margin:0 auto"></i></span>':'<span class="mini">'+WLS[m].map(z=>'<i class="'+z.toLowerCase()+'" style="flex:'+(z==='M'?2:1)+'"></i>').join('')+'</span>';
   pop.innerHTML=Object.keys(WLS).map(m=>'<button class="lo'+(WL.m===m?' on':'')+'" type="button" role="menuitem" data-m="'+m+'">'+mini(m)+WLN[m]+'</button>').join('');
 }
 (function layInit(){
@@ -4553,6 +4628,7 @@ function render(){
   const key=ui.screen+':'+ui.tripId+':'+ui.expTab+':'+ui.mapDay+':'+ui.photoDay;
   let body='';
   if(ui.screen==='home')body=homeHTML();
+  else if(ui.screen==='agency')body=agencyHTML();
   else{const t=T();if(!t){ui.screen='home';return render()}body=({trip:tripHTML,expenses:expensesHTML,lists:listsHTML,route:routeHTML,photos:photosHTML})[ui.screen](t)}
   root.innerHTML=body+sheetHTML();
   const mt=ui.screen!=='home'?T():null;
@@ -4596,6 +4672,19 @@ function expRefresh(){
 const A={
  home(){ui.screen='home';ui.tripId=null;ui.sheet=null;render()},
  toTrip(){ui.screen='trip';render()},
+ agToggle(){AG.on=!AG.on;agSave();if(!AG.on&&ui.screen==='agency')ui.screen='home';render()},
+ openAgency(){ui.screen='agency';ui.tripId=null;ui.agTrip=null;ui.sheet=null;render()},
+ agBack(){ui.agTrip=null;ui.sure=null;render()},
+ agTrip(el){ui.agTrip=el.dataset.id;ui.sure=null;render()},
+ agAdd(){const t=S.trips.find(x=>x.id===ui.agTrip);if(!t)return;const n=(val('ag_cn')||'').trim().slice(0,40);if(!n){toast('Escribe el nombre del cliente');return}
+   const p=Math.round((parseFloat(val('ag_cp'))||0)*100)/100;agList(t.id).push({id:nid('c'),name:n,pkg:p>0?p:0,note:(val('ag_cx')||'').trim().slice(0,300),at:''});agSave();toast('Cliente añadido');render()},
+ agDel(el){const t=ui.agTrip,k='ag'+el.dataset.id;if(ui.sure!==k){ui.sure=k;render();return}AG.clients[t]=agList(t).filter(c=>c.id!==el.dataset.id);ui.sure=null;agSave();render()},
+ agCard(el){const t=S.trips.find(x=>x.id===ui.agTrip),c=t&&agList(t.id).find(x=>x.id===el.dataset.id);if(!c)return;c.at=fshort(todayISO());agSave();
+   openSheet({type:'agCard',title:'Tarjeta de '+c.name,sub:'Mándale este código a '+c.name+' (WhatsApp, correo…).',code:encCard(toCard(t,c))})},
+ agAll(){const t=S.trips.find(x=>x.id===ui.agTrip);if(!t)return;const L=agList(t.id);const txt=L.map(c=>{c.at=fshort(todayISO());return c.name+'\n'+encCard(toCard(t,c))}).join('\n\n');agSave();
+   openSheet({type:'agCard',title:'Tarjetas de todos',sub:'Un código por cliente. Mándale a cada uno el suyo: cada código solo sirve para su persona.',code:txt})},
+ agOpenTrip(el){ui.tripId=el.dataset.id;ui.screen='trip';ui.dayIdx=0;ui.open={};render()},
+ agInvMod(el){const t=S.trips.find(x=>x.id===el.dataset.id);if(!t)return;ui.tripId=t.id;if(!guard('admin')){ui.tripId=null;return}openSheet({type:'invite',code:encTrip(toInvite(t))})},
  openTrip(el){ui.tripId=el.dataset.id;ui.screen='trip';ui.dayIdx=0;ui.open={};render()},
  screen(el){ui.screen=el.dataset.s;render()},
  day(el){ui.dayIdx=+el.dataset.i;if(wide())ui.mapDay=ui.dayIdx;render()},
@@ -4725,7 +4814,7 @@ const A={
  },
  delItem(){const t=T(),f=findItem(t,ui.sheet.item.id);if(f){const it=f.it;if(it.expId)t.expenses=t.expenses.filter(e=>e.id!==it.expId);(it.subs||[]).forEach(sb=>{if(sb.expId)t.expenses=t.expenses.filter(e=>e.id!==sb.expId)});if(f.parent)f.parent.subs.splice(f.j,1);else t.days[f.di].items.splice(f.i,1)}ui.sheet=null;toast('Eliminado');render()},
  toggleOpen(el){ui.open[el.dataset.id]=!ui.open[el.dataset.id];render()},
- toggleCheck(el){if(!guard('edit'))return;const f=findItem(T(),el.dataset.id);if(f){const c=f.it.checks[+el.dataset.i];c.done=!c.done;render()}},
+ toggleCheck(el){if(!guard('mine'))return;const f=findItem(T(),el.dataset.id);if(f){const c=f.it.checks[+el.dataset.i];c.done=!c.done;render()}},
  addChild(el){if(!guard('edit'))return;const f=findItem(T(),el.dataset.id),inp=document.getElementById('kid_'+el.dataset.id);if(!f||!inp)return;const l=inp.value.trim();if(!l){toast('Escribe el elemento');return}
    const j=l.lastIndexOf('·'),num=j>=0?l.slice(j+1).trim():'',hasC=j>=0&&/^[0-9]+([.,][0-9]+)?$/.test(num);
    if(f.it.children.length>=30){toast('Máximo 30 elementos por capa');return}
@@ -4765,13 +4854,13 @@ const A={
    if(ui.catF&&!cs[ui.catF])ui.catF=null;ui.sheet=null;toast('Categorías guardadas');render()},
  delCat(el){const t=T(),id=el.dataset.id;t.cats=(t.cats||[]).filter(c=>c.id!==id);t.expenses.forEach(e=>{if(e.cat===id)e.cat='otros'});if(ui.catF===id)ui.catF=null;toast('Categoría borrada');render()},
  catF(el){ui.catF=el.dataset.c||null;render()},
- newExpense(){if(!guard('edit'))return;const t=T();openSheet({type:'expense',isNew:true,exp:emptyExp(t,null),equal:true})},
- editExpense(el){if(!guard('edit'))return;const t=T(),e=t.expenses.find(e=>e.id===el.dataset.id);if(!e)return;openSheet({type:'expense',isNew:false,exp:{...e,split:e.split.slice()},equal:!e.custom})},
+ newExpense(){if(!guard('mine'))return;const t=T();openSheet({type:'expense',isNew:true,exp:emptyExp(t,null),equal:true})},
+ editExpense(el){if(!guard('mine'))return;const t=T(),e=t.expenses.find(e=>e.id===el.dataset.id);if(!e)return;openSheet({type:'expense',isNew:false,exp:{...e,split:e.split.slice()},equal:!e.custom})},
  eqToggle(el){el.classList.toggle('on');expRefresh()},
  saveExpense(){
    const t=T(),sh=ui.sheet,e=sh.exp,title=val('f_title').trim()||'Gasto',amount=Math.round((parseFloat(val('f_amount'))||0)*100)/100;
    if(amount<=0){toast('Pon un importe mayor que cero');return}
-   const per=!!e.personal,collab=t.people.length>1&&!per,stt=getSel('pst')[0]||'pagado',split=collab?getSel('split'):[S.me],paid=collab?(stt==='pendiente'?null:(getSel('paid')[0]||S.me)):S.me,eq=collab?$('#eqSw').classList.contains('on'):true;
+   const per=!!e.personal||role(t)==='cliente',collab=t.people.length>1&&!per,stt=getSel('pst')[0]||'pagado',split=collab?getSel('split'):[S.me],paid=collab?(stt==='pendiente'?null:(getSel('paid')[0]||S.me)):S.me,eq=collab?$('#eqSw').classList.contains('on'):true;
    if(!split.length){toast('Elige con quién se comparte');return}
    let custom=null;
    if(!eq){custom={};let sum=0;split.forEach(p=>{const v=Math.round((parseFloat(val('c_'+p))||0)*100)/100;custom[p]=v;sum+=v});if(Math.abs(sum-amount)>0.01){toast('Los importes deben sumar '+eur(amount));return}}
@@ -4848,7 +4937,7 @@ const A={
   delete S.fresh;ui.sheet=null;ui.screen='home';ui.tripId=null;toast(n+(n===1?' viaje restaurado':' viajes restaurados')+(sk?' · '+sk+' ya estaban y no se han tocado':''));save();render()},
  layToggle(){ui.layOpen=!ui.layOpen;render()},
  openImport(){openSheet({type:'import'})},
- doImport(){const raw=val('f_code').trim();if(raw.startsWith('NF2.')){try{const t=joinTrip(decTrip(raw));S.trips.unshift(t);ui.tripId=t.id;ui.screen='trip';ui.dayIdx=0;ui.sheet=null;ui.joinNew=false;toast('Te has unido a '+t.name+'. Elige quién eres.');render()}catch(e){toast('El código de invitación no es válido. Cópialo completo, empieza por NF2.')}return}
+ doImport(){const raw=val('f_code').trim();if(raw.startsWith('NF3.')){try{const r=joinCard(decCard(raw));ui.tripId=r.t.id;ui.screen='trip';ui.dayIdx=0;ui.sheet=null;toast(r.upd?'Tarjeta actualizada. Tus gastos se han mantenido.':'Tarjeta añadida: '+r.t.name);render()}catch(e){toast('La tarjeta no es válida. Cópiala completa, empieza por NF3.')}return}if(raw.startsWith('NF2.')){try{const t=joinTrip(decTrip(raw));S.trips.unshift(t);ui.tripId=t.id;ui.screen='trip';ui.dayIdx=0;ui.sheet=null;ui.joinNew=false;toast('Te has unido a '+t.name+'. Elige quién eres.');render()}catch(e){toast('El código de invitación no es válido. Cópialo completo, empieza por NF2.')}return}
   try{const tp=dec(raw);const s=val('f_start')||addDays(todayISO(),30);const t=fromTemplate(tp,s);S.trips.unshift(t);ui.tripId=t.id;ui.screen='trip';ui.dayIdx=0;ui.sheet=null;toast('Plantilla importada: '+t.name);render()}catch(e){toast('El código no es válido. Cópialo completo, empieza por NF1.')}},
  /* mapa y fotos */
  mapDay(el){ui.mapDay=el.dataset.i==='all'?'all':+el.dataset.i;ui.mapSel=null;ui.mapV=null;render()},
@@ -4939,7 +5028,7 @@ function copy(text){
   const fb=()=>{const box=$('#codeBox');if(box){box.select();toast('Selecciona y copia con Ctrl+C')}else toast('No se pudo copiar automáticamente')};
   try{navigator.clipboard.writeText(text).then(()=>toast('Copiado al portapapeles'),fb)}catch(e){fb()}
 }
-const IN={
+const IN={agName(el){AG.name=(el.value||'').slice(0,60);agSave()},
  search(el){ui.q=el.value;$('#tripList').innerHTML=tripListHTML()},
  expRefresh(){expRefresh()},
  setRole(el){const t=T(),p=pers(t,el.dataset.id);if(!p)return;if(p.id===S.me&&el.value!=='admin'&&t.people.filter(x=>x.role==='admin').length<2){toast('Debe quedar al menos un Admin');el.value=p.role;return}p.role=el.value;toast(p.name+' ahora es '+ROLE[p.role]);render()},
