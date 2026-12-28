@@ -4009,7 +4009,7 @@ function tripMenuSheet(t){
    (cloudOK()&&!t.join?(t.cloud?o(I.share,'cloudOpen','Compartir y sincronizar (nube)','Enlace de invitación y estado de la sincronización'):o(I.share,'cloudStart','Guardar en la nube y compartir','Tus amigos entran con un enlace y todo se sincroniza. Necesita cuenta de Google')):'')+
    o(I.share,'openShare','Compartir como plantilla','Genera un código para que otros copien tu itinerario')+
    o(I.copy,'dupTrip','Duplicar viaje','Crea una copia con el mismo itinerario')+
-   o(I.trash,'delTrip',ui.sure==='del'?'Pulsa de nuevo para eliminar':'Eliminar viaje','Solo el Admin. No se puede deshacer'));
+   o(I.trash,'delTrip',ui.sure==='del'?'Pulsa de nuevo para quitarlo':(role(t)==='admin'?'Eliminar viaje':'Quitar este viaje de mi móvil'),role(t)==='admin'?'Se borra de tu móvil. No se puede deshacer':'Solo se borra de tu móvil'));
 }
 function addMenuSheet(t){
   const par=ui.sheet&&ui.sheet.parent;
@@ -4878,7 +4878,7 @@ const A={
    if(g.dataset.g==='nkind'&&ui.sheet&&ui.sheet.type==='item'){const k=el.dataset.v;ui.sheet.kind=k;const ta=$('#f_text');if(ta&&!ta.value){}}
    if(ui.sheet&&ui.sheet.type==='expense')expRefresh()},
  tour(el){tour(+el.dataset.i)},
- demoTrip(){const t=demoTrip();ui.tripId=t.id;ui.screen='trip';ui.dayIdx=0;toast('Viaje de ejemplo listo. Toca lo que quieras');render()},
+ demoTrip(){const ex=S.trips.find(x=>/^Ejemplo: /.test(x.name));if(ex){ui.tripId=ex.id;ui.screen='trip';ui.dayIdx=0;ui.sheet=null;toast('Ya tienes un viaje de ejemplo. Puedes quitarlo desde sus opciones.');render();return}const t=demoTrip();ui.tripId=t.id;ui.screen='trip';ui.dayIdx=0;toast('Viaje de ejemplo listo. Toca lo que quieras');render()},
  /* viajes */
  newTrip(){const s=addDays(todayISO(),30);openSheet({type:'trip',isNew:true,trip:{name:'',dest:'',start:s,end:addDays(s,6),budget:0},cover:{seed:Math.floor(Math.random()*8)}})},
  editTrip(){if(!guard('edit'))return;const t=T();openSheet({type:'trip',isNew:false,trip:t,cover:{...t.cover}})},
@@ -4909,7 +4909,7 @@ const A={
  brochureDl(){brochureSave(false)},
  brochureOpen(){brochureSave(true)},
  dupTrip(){if(!guard('edit'))return;const t=T(),c=fromTemplate(toTemplate(t),t.start,t.name+' (copia)');S.trips.unshift(c);ui.sheet=null;ui.screen='home';ui.tripId=null;toast('Viaje duplicado');render()},
- delTrip(){if(!guard('admin'))return;if(ui.sure!=='del'){ui.sure='del';render();return}const tt=T();if(tt&&tt.cloud){cloudLeave(tt).then(()=>A.delTripGo()).catch(e=>{ui.sure=null;toast(cloudErr(e)+' No se ha borrado.')});return}A.delTripGo()},
+ delTrip(){if(ui.sure!=='del'){ui.sure='del';render();return}const tt=T();if(tt&&tt.cloud){cloudLeave(tt).then(()=>A.delTripGo()).catch(e=>{ui.sure=null;toast(cloudErr(e)+' No se ha borrado.')});return}A.delTripGo()},
  delTripGo(){S.trips=S.trips.filter(t=>t.id!==ui.tripId);ui.sheet=null;ui.sure=null;ui.screen='home';ui.tripId=null;save();toast('Viaje eliminado');render()},
  /* elementos */
  addItemMenu(){if(!guard('edit'))return;openSheet({type:'addMenu'})},
