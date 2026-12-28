@@ -4028,11 +4028,16 @@ function catField(t,sh,e){
     h+='<div class="card" style="background:var(--bg);margin-top:8px"><div class="lbl">Editar categoría</div>'+inp('f_cename',c[0],'maxlength="24"')+sw('cecol',catKey(t,id))+'<div class="row" style="margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-act="catSave" data-id="'+id+'">Guardar</button><button type="button" class="btn tonal sm" data-act="catHide" data-id="'+id+'">'+(c[3]?'Mostrar':'Ocultar')+'</button>'+(cu?'<button type="button" class="btn tonal sm" data-act="catDel" data-id="'+id+'">'+I.trash+'Borrar</button>':'')+'<button type="button" class="btn tonal sm" data-act="catEditClose">Cancelar</button></div></div>'}
   return fld('Categoría',h)}
 function invInner(e){const inv=e.invoice;
-  return (inv?'<div class="card" style="background:var(--bg);margin-bottom:8px"><div class="between"><span style="display:flex;gap:6px;align-items:center;min-width:0">'+I.clip+'<b style="overflow-wrap:anywhere;font-size:14px">'+esc(inv.name)+'</b></span><button type="button" class="ib plain" style="width:34px;height:34px;flex:none" data-act="invDel" aria-label="Quitar archivo">'+I.trash+'</button></div>'+(inv.type==='img'?'<img class="thumb" src="'+inv.data+'" alt="Archivo adjunto">':'<div class="mut">Archivo PDF guardado</div>')+'</div>':'')+'<button type="button" class="btn tonal" data-act="pickInv">'+I.clip+(inv?'Cambiar archivo':'Adjuntar foto o archivo')+'</button><input type="file" id="f_inv" accept="image/*,application/pdf" hidden>'}
+  return (inv?'<div class="card" style="background:var(--bg);margin-bottom:8px"><div class="between"><span style="display:flex;gap:6px;align-items:center;min-width:0">'+I.clip+'<b style="overflow-wrap:anywhere;font-size:14px">'+esc(inv.name)+'</b></span><span style="display:flex;gap:2px;flex:none"><button type="button" class="ib plain" style="width:34px;height:34px" data-act="fileSend" aria-label="Enviar archivo a otra persona">'+I.share+'</button><button type="button" class="ib plain" style="width:34px;height:34px" data-act="invDel" aria-label="Quitar archivo">'+I.trash+'</button></span></div>'+(inv.type==='img'?'<img class="thumb" src="'+inv.data+'" alt="Archivo adjunto">':'<div class="mut">Archivo PDF guardado</div>')+'</div>':'')+'<button type="button" class="btn tonal" data-act="pickInv">'+I.clip+(inv?'Cambiar archivo':'Adjuntar foto o archivo')+'</button><div class="note" style="margin-top:8px">🔒 Solo se guarda en este móvil. No se comparte con el grupo ni se sube a la nube.</div><input type="file" id="f_inv" accept="image/*,application/pdf" hidden>'}
 function invField(e,label){return fld(label||'Factura','<div id="invBox">'+invInner(e)+'</div>')}
 function setInv(o,v){if(v)o.invoice=v;else delete o.invoice;const b=document.getElementById('invBox');if(b)b.innerHTML=invInner(o);save()}
+function invFile(inv){
+  const m=/^data:([^;,]+);base64,([A-Za-z0-9+\/=]+)$/.exec((inv&&inv.data)||'');if(!m)return null;
+  try{const bin=atob(m[2]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    const nm=String(inv.name||'archivo').replace(/[\\/:*?"<>|]+/g,'').slice(0,80)||'archivo';return new File([u],nm,{type:m[1]})}catch(e){return null}}
+function curInv(){const sh=ui.sheet;if(!sh)return null;if(sh.type==='file'){const f=findItem(T(),sh.id);return f&&f.it.invoice}const o=sh.exp||sh.item;return o&&o.invoice}
 function fileSheet(t,sh){const f=findItem(t,sh.id),inv=f&&f.it.invoice;if(!inv)return sheetW('Archivo','<div class="empty">No hay archivo adjunto.</div>');
-  return sheetW(f.it.title||'Archivo adjunto','<div class="between"><span style="display:flex;gap:6px;align-items:center;min-width:0">'+I.clip+'<b style="overflow-wrap:anywhere">'+esc(inv.name)+'</b></span></div>'+(inv.type==='img'?'<img class="thumb" style="max-height:none" src="'+inv.data+'" alt="Archivo adjunto de la reserva">':'<div class="mut" style="margin-top:8px">Archivo PDF guardado. Abrirlo y descargarlo estará disponible en la app real; en esta demo solo se guarda.</div>'),'<button class="btn" data-act="closeSheet">Cerrar</button>')}
+  return sheetW(f.it.title||'Archivo adjunto','<div class="between"><span style="display:flex;gap:6px;align-items:center;min-width:0">'+I.clip+'<b style="overflow-wrap:anywhere">'+esc(inv.name)+'</b></span></div>'+(inv.type==='img'?'<img class="thumb" style="max-height:none" src="'+inv.data+'" alt="Archivo adjunto de la reserva">':'<div class="mut" style="margin-top:8px">Archivo PDF guardado en este móvil.</div>')+'<div class="note" style="margin-top:10px">🔒 Solo está en este móvil. «Enviar a…» lo manda directamente desde aquí a quien elijas (WhatsApp, AirDrop, correo…). NomadFlow no guarda ninguna copia.</div>','<button class="btn ghost" style="flex:0 0 auto" data-act="closeSheet">Cerrar</button><button class="btn tonal" data-act="fileSave">Guardar</button><button class="btn" data-act="fileSend">Enviar a…</button>')}
 function resvPay(t,it,isNew){
   if(t.people.length<2)return '';const re=it.expId?t.expenses.find(x=>x.id===it.expId):null;if(!isNew&&!re)return '';
   const pend=!!re&&isPend(re),all=t.people.map(p=>p.id);
@@ -4480,11 +4485,13 @@ function applyRemote(t,rm){
   const r=rm.data;if(!r||!Array.isArray(r.days)||!Array.isArray(r.people)||!Array.isArray(r.expenses)||!r.people.length)throw new Error('datos');
   const keepE=t.expenses.filter(e=>e.personal),inv={},pid=new Set(keepE.map(e=>e.id));
   t.expenses.forEach(e=>{if(e.invoice)inv[e.id]=e.invoice});
+  const iinv={};const walk=l=>(l||[]).forEach(i=>{if(i.invoice)iinv[i.id]=i.invoice;if(i.subs)walk(i.subs)});t.days.forEach(d=>walk(d.items));
   const gast={};t.days.forEach(d=>{gast[d.id]=(d.items||[]).filter(i=>i.type==='gasto'&&pid.has(i.expId))});
   const n=JSON.parse(JSON.stringify(r));
   n.id=t.id;n.cloud=t.cloud;n.photos=t.photos||[];n.settlements=n.settlements||[];n.proposals=n.proposals||[];
   n.expenses=n.expenses.concat(keepE);n.expenses.forEach(e=>{if(inv[e.id])e.invoice=inv[e.id]});
   n.days.forEach(d=>{const g=gast[d.id];if(g&&g.length)d.items=(d.items||[]).concat(g)});
+  const put=l=>(l||[]).forEach(i=>{if(iinv[i.id])i.invoice=iinv[i.id];if(i.subs)put(i.subs)});n.days.forEach(d=>put(d.items));
   if(t.join)n.join=true;
   Object.keys(t).forEach(k=>delete t[k]);Object.assign(t,n);
   t.cloud.ver=rm.version;t.cloud.sig=sig(shared(t));save();render()}
@@ -4986,6 +4993,11 @@ const A={
  catHide(el){const t=T(),sh=ui.sheet,id=el.dataset.id,h=!catsOf(t)[id][3];snapExp();setCat(t,id,{hide:h});sh.catEdit=null;toast(h?'Categoría oculta (puedes mostrarla en «Gestionar categorías»)':'Categoría visible');render()},
  catDel(el){const t=T(),sh=ui.sheet,id=el.dataset.id;snapExp();t.cats=(t.cats||[]).filter(c=>c.id!==id);t.expenses.forEach(e=>{if(e.cat===id)e.cat='otros'});if(sh.exp.cat===id)sh.exp.cat='otros';if(ui.catF===id)ui.catF=null;sh.catEdit=null;toast('Categoría borrada');render()},
  pickInv(){const i=document.getElementById('f_inv');i&&i.click()},
+ async fileSend(){const inv=curInv(),f=invFile(inv);if(!f){toast('No se puede enviar este archivo');return}
+   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:f.name});return}}catch(e){if(e&&e.name==='AbortError')return}
+   A.fileSave();toast('Este navegador no permite enviarlo directamente. Lo he descargado para que lo mandes tú.')},
+ fileSave(){const f=invFile(curInv());if(!f){toast('No se puede guardar este archivo');return}
+   const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)},
  invDel(){const sh=ui.sheet;setInv(sh.exp||sh.item,null)},
  viewFile(el){openSheet({type:'file',id:el.dataset.id})},
  saveCats(){const t=T(),cs=catsOf(t),ids=Object.keys(cs),names={};let bad=false;
