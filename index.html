@@ -262,7 +262,8 @@ body.dragging{user-select:none;-webkit-user-select:none}
 .sh{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 8px;gap:8px}
 .sh h3{margin:0;font-size:19px;letter-spacing:-.4px}
 .sb{padding:4px 20px 16px;overflow-y:auto;flex:1;min-height:0}
-.sf{padding:12px 20px calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;border-top:1px solid var(--line)}
+.sf{padding:12px 20px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line)}
+.sf .btn{flex:1 1 auto;white-space:nowrap}
 .sf .btn{flex:1}
 @keyframes fade{from{opacity:0}}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
@@ -3052,7 +3053,7 @@ function seed(){return {v:3,me:'u'+uid(),theme:null,trips:[],fresh:true}}
 const KEY='nomadflow-work-v1';
 function load(){try{const r=localStorage.getItem(KEY);if(r){const s=JSON.parse(r);if(s&&s.v===3&&Array.isArray(s.trips))return s}}catch(e){}return null}
 let saveT=0;
-function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(e&&(e.name==='QuotaExceededError'||e.code===22)){try{toast('No hay espacio para guardar: quita alguna factura grande')}catch(x){}}}},150)}
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(e&&(e.name==='QuotaExceededError'||e.code===22)){try{toast('No hay espacio para guardar: quita alguna factura grande')}catch(x){}}}cloudSoon()},150)}
 let S=load()||seed();
 let ui={screen:'home',tripId:null,dayIdx:0,sheet:null,expTab:'resumen',catF:null,mapDay:'all',mapSel:null,photoDay:'all',q:'',open:{},sure:null};
 const T=()=>S.trips.find(t=>t.id===ui.tripId);
@@ -3855,6 +3856,8 @@ function sheetHTML(){
     case 'pie':return pieSheet(t,sh);
     case 'file':return fileSheet(t,sh);
     case 'invite':return inviteSheet(t,sh);
+    case 'cloud':return cloudSheet(t,sh);
+    case 'aiExt':return aiExtSheet();
     case 'agCard':return agCardSheet(sh);
     case 'assign':return assignSheet(t,sh);
     case 'rem':return remSheet(t,sh);
@@ -3876,7 +3879,9 @@ function demoSheet(){
   return sheetW('Opciones',
    '<div class="note" style="margin-top:0">Versión de prueba. Tus viajes se guardan solo en este navegador: haz una copia de vez en cuando con el botón «Copia».</div>'+
    '<div class="opt" style="margin-top:12px"><span class="oi">'+I.moon+'</span><span style="flex:1"><b>Tema oscuro</b><span class="m">Alterna entre claro y oscuro</span></span><button class="sw'+(effTheme()==='dark'?' on':'')+'" data-act="theme" aria-label="Tema oscuro"></button></div>'+
+   '<div class="opt" style="margin-top:8px"><span class="oi">'+I.spark+'</span><span style="flex:1"><b>Modo IA (en pruebas)</b><span class="m">Muestra «Usa tu propia IA» dentro de Itinerario con IA</span></span><button class="sw'+(IAON?' on':'')+'" data-act="iaToggle" aria-label="Modo IA en pruebas"></button></div>'+
    '<div class="opt" style="margin-top:8px"><span class="oi">'+I.people+'</span><span style="flex:1"><b>Modo agencia</b><span class="m">Para organizar viajes de clientes. Muestra el botón en el inicio</span></span><button class="sw'+(AG.on?' on':'')+'" data-act="agToggle" aria-label="Modo agencia"></button></div>'+
+   accountCard()+
    '<div class="card" style="margin-top:12px"><b>Cómo se financia NomadFlow</b><div class="mut" style="margin:4px 0 0">NomadFlow es gratis para viajar en grupo y no vende tus datos. Más adelante, algunos enlaces de reserva podrán darnos una pequeña comisión si reservas desde ellos, sin que pagues más. Siempre llevarán la etiqueta «enlace de afiliado». Las agencias podrán tener un plan de pago para entregar tarjetas a sus clientes.</div></div>'+
    '<div class="lbl" style="margin-top:14px">Recorrido guiado</div><div class="steps" style="margin-top:6px">'+stepsHTML()+'</div>',
    '<button class="btn ghost" data-act="reset">'+(ui.sure==='reset'?'Pulsa otra vez: se borran todos tus viajes':'Borrar todos mis viajes')+'</button>','full');
@@ -3991,6 +3996,7 @@ function tripMenuSheet(t){
    o(I.edit,'editTrip','Editar viaje','Nombre, fechas, presupuesto y portada')+
    o(I.note,'brochureDl','Descargar folleto sin conexión','Tu itinerario completo en un archivo para llevar en el móvil, sin red')+
    o(I.photo,'brochureOpen','Ver folleto o guardarlo en PDF','Se abre en otra pestaña; desde ahí puedes imprimirlo')+
+   (cloudOK()&&!t.join?(t.cloud?o(I.share,'cloudOpen','Compartir y sincronizar (nube)','Enlace de invitación y estado de la sincronización'):o(I.share,'cloudStart','Guardar en la nube y compartir','Tus amigos entran con un enlace y todo se sincroniza. Necesita cuenta de Google')):'')+
    o(I.share,'openShare','Compartir como plantilla','Genera un código para que otros copien tu itinerario')+
    o(I.copy,'dupTrip','Duplicar viaje','Crea una copia con el mismo itinerario')+
    o(I.trash,'delTrip',ui.sure==='del'?'Pulsa de nuevo para eliminar':'Eliminar viaje','Solo el Admin. No se puede deshacer'));
@@ -4370,7 +4376,7 @@ function aiSheet(t){
   if(a.step==='form'){
     const sty=[['relajado','Relajado'],['cultural','Cultural'],['gastro','Gastronómico'],['aventura','Aventura'],['naturaleza','Naturaleza'],['compras','Compras'],['noche','Vida nocturna'],['familia','En familia']];
     return sheetW('Itinerario con IA',
-     '<div class="sub" style="margin-top:0">Cuéntanos el plan y la IA propone un itinerario ordenado por horas: ida, alojamiento, visitas, comidas típicas y vuelta.</div><div class="note" style="margin-top:4px">En esta demo la IA está simulada con datos de ejemplo (Lisboa, Roma, Tokio, Dolomitas). En producción se conecta a un servidor propio y a fuentes con licencia.</div>'+
+     (IAON?'<button class="opt" data-act="aiExtOpen" style="margin:0 0 12px"><span class="oi">'+I.spark+'</span><span><b>Usa tu propia IA</b><span class="m">Claude, ChatGPT, Gemini… con la guía de NomadFlow. Copia y pega, sin cuentas</span></span></button>':'')+'<div class="sub" style="margin-top:0">Cuéntanos el plan y la IA propone un itinerario ordenado por horas: ida, alojamiento, visitas, comidas típicas y vuelta.</div><div class="note" style="margin-top:4px">En esta demo la IA está simulada con datos de ejemplo (Lisboa, Roma, Tokio, Dolomitas). En producción se conecta a un servidor propio y a fuentes con licencia.</div>'+
      fld('Destino',inp('a_dest',a.dest,'placeholder="Lisboa, Roma, Tokio, Dolomitas…"'))+
      fld('Salgo desde','<input class="in" id="a_origin" list="orig" value="'+esc(a.origin)+'" placeholder="Tu ciudad"><datalist id="orig">'+Object.keys(ORIGINS).map(k=>'<option value="'+esc(k)+'">').join('')+'</datalist>')+
      '<div class="fld"><label>Fechas</label>'+calHTML(a.start,a.end,a.calM,a.picking)+'</div>'+
@@ -4432,6 +4438,137 @@ function joinBanner(t){
   return '<div class="joinb" role="region" aria-label="Unirte al viaje"><b style="font-size:16px">Te has unido a «'+esc(t.name)+'»</b><div class="mut" style="margin:4px 0 10px">¿Quién eres? Elige tu nombre y entrarás con tu perfil, con tus gastos y tu reparto tal como los dejó quien montó el viaje. Así no se crean duplicados.</div>'+
    (free.length?'<div class="chips">'+free.map(p=>'<button class="chip" data-act="joinAs" data-id="'+p.id+'">'+av(p,22)+esc(p.name)+'</button>').join('')+'</div>':'<div class="note">Todos los nombres ya tienen dueño.</div>')+
    (ui.joinNew?'<div style="display:flex;gap:8px;margin-top:10px"><input class="in" id="f_jname" maxlength="30" placeholder="Tu nombre" aria-label="Tu nombre"><button class="btn" data-act="joinNew">Unirme</button></div>':'<button class="btn tonal sm" style="margin-top:10px" data-act="joinNewOpen">No estoy en la lista</button>')+'</div>'}
+const SB_URL='https://ewcsqavpjnciofyemmlj.supabase.co',SB_KEY='sb_publishable_1GguoTN2L31WKfzMxIAPGw_vI_d1Ab9';
+const CL={user:null,sb:null,loading:null};
+function cloudOK(){return /^https?:/.test(location.protocol)}
+function cloudLib(){
+  if(CL.sb)return Promise.resolve(CL.sb);
+  if(!cloudOK())return Promise.reject(new Error('solo-web'));
+  if(CL.loading)return CL.loading;
+  CL.loading=new Promise((res,rej)=>{
+    const go=()=>{try{
+      CL.sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'nomadflow-auth'}});
+      CL.sb.auth.onAuthStateChange((ev,ses)=>{CL.user=(ses&&ses.user)||null;setTimeout(()=>{if(ev==='SIGNED_IN'||ev==='INITIAL_SESSION')cloudAfterAuth();else if(ev==='SIGNED_OUT')render()},0)});
+      res(CL.sb)}catch(e){CL.loading=null;rej(e)}};
+    if(window.supabase&&window.supabase.createClient)return go();
+    const s=document.createElement('script');s.src='vendor/supabase.js';s.onload=go;s.onerror=()=>{CL.loading=null;rej(new Error('lib'))};document.head.appendChild(s)});
+  return CL.loading}
+function cloudErr(e){const m=String((e&&e.message)||e);
+  if(/límite de 5/.test(m))return 'Has llegado al máximo de 5 viajes en la nube. Elimina uno para añadir otro.';
+  if(/código no válido/.test(m))return 'Ese enlace no es válido o el viaje ya no existe.';
+  if(/demasiado grande/.test(m))return 'El viaje es demasiado grande para la nube.';
+  if(/sin permiso/.test(m))return 'No tienes permiso para cambiar este viaje.';
+  if(/solo-web/.test(m))return 'La nube solo funciona desde la web publicada, no desde un archivo.';
+  return 'No se pudo conectar con la nube. Revisa la conexión y prueba otra vez.'}
+function sig(o){const s=JSON.stringify(o);let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return s.length+':'+h}
+function shared(t){const c=toInvite(t).t;delete c.cloud;return c}
+function pendSet(c){try{localStorage.setItem('nomadflow-pend',c)}catch(e){}}
+async function cloudLoginGo(){
+  try{const sb=await cloudLib();const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)throw error}
+  catch(e){toast(cloudErr(e))}}
+function cloudAfterAuth(){
+  let p=null;try{p=localStorage.getItem('nomadflow-pend');if(p)localStorage.removeItem('nomadflow-pend')}catch(e){}
+  if(ui.sheet&&ui.sheet.type==='cloud'&&ui.sheet.mode==='login')ui.sheet=null;
+  if(p&&/^c\.[a-f0-9]{12}$/.test(p))cloudJoin(p.slice(2));else render();
+  cloudSoon(300)}
+async function cloudCreate(t){
+  const sb=await cloudLib();if(!CL.user)throw new Error('sin sesión');
+  const d=shared(t),nick=(pers(t,S.me)||{}).name||S.myName||'Yo';
+  const {data,error}=await sb.rpc('create_trip',{p_name:t.name,p_nick:nick,p_data:d});if(error)throw error;
+  const r=Array.isArray(data)?data[0]:data;t.cloud={id:r.id,code:r.code,ver:1,sig:sig(d)};save()}
+function applyRemote(t,rm){
+  const r=rm.data;if(!r||!Array.isArray(r.days)||!Array.isArray(r.people)||!Array.isArray(r.expenses)||!r.people.length)throw new Error('datos');
+  const keepE=t.expenses.filter(e=>e.personal),inv={},pid=new Set(keepE.map(e=>e.id));
+  t.expenses.forEach(e=>{if(e.invoice)inv[e.id]=e.invoice});
+  const gast={};t.days.forEach(d=>{gast[d.id]=(d.items||[]).filter(i=>i.type==='gasto'&&pid.has(i.expId))});
+  const n=JSON.parse(JSON.stringify(r));
+  n.id=t.id;n.cloud=t.cloud;n.photos=t.photos||[];n.settlements=n.settlements||[];n.proposals=n.proposals||[];
+  n.expenses=n.expenses.concat(keepE);n.expenses.forEach(e=>{if(inv[e.id])e.invoice=inv[e.id]});
+  n.days.forEach(d=>{const g=gast[d.id];if(g&&g.length)d.items=(d.items||[]).concat(g)});
+  if(t.join)n.join=true;
+  Object.keys(t).forEach(k=>delete t[k]);Object.assign(t,n);
+  t.cloud.ver=rm.version;t.cloud.sig=sig(shared(t));save();render()}
+async function cloudSync(t){
+  const sb=CL.sb;if(!sb||!CL.user||!t.cloud||t.join)return 'skip';
+  const c=t.cloud;
+  const {data:rm,error}=await sb.from('trips').select('version,data,name').eq('id',c.id).maybeSingle();if(error)throw error;
+  if(!rm){delete t.cloud;save();render();toast('Este viaje ya no está en la nube. Queda en tu móvil.');return 'gone'}
+  const cur=sig(shared(t));
+  if(rm.version===c.ver){
+    if(cur===c.sig)return 'same';
+    const {data:v,error:e2}=await sb.rpc('save_trip',{p_id:c.id,p_data:shared(t),p_version:c.ver});if(e2)throw e2;
+    c.ver=v;c.sig=cur;save();return 'pushed'}
+  if(cur===c.sig){applyRemote(t,rm);return 'pulled'}
+  const cp=JSON.parse(JSON.stringify(t));delete cp.cloud;cp.id=nid('t');cp.name=(t.name+' (mis cambios)').slice(0,120);S.trips.unshift(cp);
+  applyRemote(t,rm);toast('Alguien cambió el viaje a la vez. Cargo su versión y guardo la tuya como copia.');return 'conflict'}
+let syncing=false,syncT=null;
+async function cloudSyncAll(){
+  if(syncing||!CL.user||!CL.sb)return;syncing=true;
+  try{for(const t of S.trips.filter(x=>x.cloud&&!x.join))await cloudSync(t)}catch(e){}finally{syncing=false}}
+let syncAt=0;
+function cloudSoon(ms){if(!CL.user)return;const at=Date.now()+(ms==null?2500:ms);if(syncT&&syncAt<=at&&syncAt>Date.now())return;clearTimeout(syncT);syncAt=at;syncT=setTimeout(()=>{syncT=null;cloudSyncAll()},at-Date.now())}
+async function cloudJoin(code){
+  try{
+    if(!CL.user){pendSet('c.'+code);openSheet({type:'cloud',mode:'join',code:'c.'+code});return}
+    const sb=await cloudLib();
+    const ex=S.trips.find(t=>t.cloud&&t.cloud.code===code);
+    if(ex){ui.tripId=ex.id;ui.screen='trip';ui.sheet=null;toast('Ya tienes este viaje');render();return}
+    const nick=((CL.user.user_metadata&&CL.user.user_metadata.full_name)||S.myName||'Yo').slice(0,40);
+    const {data:id,error}=await sb.rpc('join_trip',{p_code:code,p_nick:nick});if(error)throw error;
+    const {data:rm,error:e2}=await sb.from('trips').select('version,data,code').eq('id',id).single();if(e2)throw e2;
+    const t=joinTrip({t:JSON.parse(JSON.stringify(rm.data))});
+    t.cloud={id,code:rm.code,ver:rm.version,sig:''};
+    S.trips.unshift(t);ui.tripId=t.id;ui.screen='trip';ui.dayIdx=0;ui.sheet=null;save();
+    toast('Te has unido a '+t.name+'. Elige quién eres.');render()
+  }catch(e){ui.sheet=null;render();toast(cloudErr(e))}}
+async function cloudLeave(t){
+  const sb=await cloudLib();const {error}=await sb.rpc('leave_trip',{p_id:t.cloud.id});if(error)throw error}
+function accountCard(){if(!cloudOK())return '';
+  return '<div class="card" style="margin-top:12px"><b>Cuenta</b><div class="mut" style="margin:4px 0 10px">'+(CL.user?'Has entrado como '+esc(CL.user.email||'')+'. Tus viajes en la nube se sincronizan.':'Entra con Google para guardar viajes en la nube y compartirlos con un enlace. Sin cuenta, todo sigue funcionando solo en este móvil.')+'</div>'+(CL.user?'<button class="btn tonal sm" data-act="cloudLogout">Salir de la cuenta</button>':'<button class="btn sm" data-act="cloudLogin">Entrar con Google</button>')+'</div>'}
+function cloudSheet(t,sh){
+  const gbtn='<button class="btn" data-act="cloudLogin">Entrar con Google</button>';
+  const what='<div class="note" style="margin-top:10px">En la nube se guarda el itinerario, los participantes y los gastos del grupo. No se suben fotos, facturas ni gastos personales. Máximo 5 viajes por persona.</div>';
+  if(sh.mode==='join')return sheetW('Te han invitado a un viaje','<div class="sub" style="margin-top:0">'+(CL.user?'Has entrado como <b>'+esc(CL.user.email||'')+'</b>. Pulsa para unirte y después elige quién eres.':'Para unirte necesitas entrar con tu cuenta de Google. Así NomadFlow sabe quién eres en cualquier móvil.')+'</div>'+what,CL.user?'<button class="btn" data-act="cloudJoinGo">Unirme al viaje</button>':gbtn);
+  if(sh.mode==='trip'&&t&&t.cloud)return sheetW('Compartir en la nube','<div class="sub" style="margin-top:0">Manda este enlace a tus amigos. Al pulsarlo entran con su cuenta de Google, se unen y eligen quién son. Los cambios se sincronizan solos.</div><textarea class="in code" id="codeBox" readonly aria-label="Enlace de invitación" style="margin-top:12px;min-height:70px">'+esc(linkOf(sh.code))+'</textarea>'+what+'<div class="note" style="margin-top:8px">Cuenta: '+esc((CL.user&&CL.user.email)||'sin conexión')+'</div>',linkBtn()+'<button class="btn tonal" data-act="cloudSyncNow">Sincronizar ahora</button><button class="btn tonal" data-act="cloudLeave">'+(ui.sure==='cl'?'Pulsa de nuevo para dejar la nube':'Dejar de sincronizar')+'</button>');
+  return sheetW('Entrar a NomadFlow','<div class="sub" style="margin-top:0">Con tu cuenta de Google guardas viajes en la nube y los compartes con un enlace. Si no entras, la app sigue funcionando en este móvil como siempre.</div>'+what,gbtn)}
+
+
+const AI_GUIDE="# NomadFlow: guía para la IA\n\nEres el asistente de viajes de **NomadFlow**, una app gratuita para planear viajes en grupo (itinerario por días, mapa, gastos compartidos). La persona que habla contigo va a pegar tu resultado en la app, así que tu trabajo termina en un bloque JSON con el formato de la sección 3.\n\n## 1. Antes de proponer nada, pregunta\n\nHaz todas las preguntas de una vez, cortas, y espera la respuesta. No repitas lo que ya te haya dicho.\n\n- Destino y fechas (o número de días). Cuántas personas viajan.\n- Presupuesto aproximado por persona.\n- **Desde dónde sale**: calle o barrio, y cómo llegará al aeropuerto o a la estación (taxi, coche propio, transporte público) y a qué hora le conviene salir.\n- Cómo viaja: avión, tren o coche. Si ya tiene billetes o alojamiento reservados, que te los diga.\n- Ritmo (tranquilo, equilibrado o intenso), gustos, comida que le gusta o que evita, y si hay alguien con movilidad reducida o niños.\n\n## 2. Cómo montar el viaje\n\n- Un bloque por día, en orden cronológico, con **horas realistas**: cuenta traslados, colas, comidas (1 h 30 como mínimo) y descansos. En ritmo equilibrado, no más de 3 o 4 visitas principales por día.\n- El primer y el último día incluyen el trayecto completo: de casa al aeropuerto o estación, el viaje, y del destino al alojamiento (y la vuelta). Llega con margen: unas 2 horas antes en vuelos internacionales y unos 45 minutos antes en tren.\n- **Prioridad de opciones**: primero las ofertas o enlaces de reserva que el creador de NomadFlow te haya dado en esta conversación; si no hay, la opción más viable y razonable que encuentres. Si puedes buscar en internet, hazlo y comprueba horarios, aperturas y precios actuales.\n- **No inventes** precios, códigos de reserva, horarios ni enlaces. Si no estás seguro, deja `est` en `null` y dilo en `sub` («a confirmar»).\n- **Capa fija**: lo que ya está decidido y tiene hora (vuelos, alojamiento, entradas compradas). **Capa variable**: opciones por decidir o plan B (por ejemplo, dos restaurantes para elegir). Úsalas con el tipo `capa`.\n- En cada lugar o reserva puedes añadir `how`: cómo ir desde la parada anterior (por ejemplo «a pie, 10 min» o «metro L3, 4 paradas»).\n\n## 3. Formato de salida\n\nTermina con **un único bloque de código `json`** y nada más dentro. Campos:\n\n- Viaje: `v` (siempre `1`), `name`, `dest`, `start` (fecha de salida, `AAAA-MM-DD`), `budget` (euros por persona, número), `days`. Máximo 30 días y 40 elementos por día.\n- Día: `title` e `items`.\n- Elemento, según `type`:\n  - `lugar`: `title`, `time` (`HH:MM`), `sub` (descripción corta), `lat`, `lon` (decimales), `url` (solo https, opcional), `how`, `cat` (`comer`, `dormir`, `transporte` o `visita`).\n  - `reserva`: `kind` (`alojamiento`, `transporte`, `restaurante`, `actividad` u `otro`), `title`, `time`, `sub`, `est` (euros del grupo entero, o `null`), `url`, `how`.\n  - `nota`: `title`, `text`.\n  - `lista`: `title`, `checks` (lista de textos).\n  - `capa`: `layer` (`fija` o `variable`), `title`, `time`, `kids` (opciones como `[\"Nombre\", coste_en_euros, true_o_false]`).\n\nEjemplo mínimo:\n\n```json\n{\"v\":1,\"name\":\"Lisboa en 3 días\",\"dest\":\"Lisboa\",\"start\":\"2027-05-10\",\"budget\":450,\n \"days\":[{\"title\":\"Llegada y Alfama\",\"items\":[\n  {\"type\":\"reserva\",\"kind\":\"transporte\",\"title\":\"Vuelo BCN → LIS\",\"time\":\"08:15\",\"sub\":\"Facturar con margen. Precio a confirmar\",\"est\":null},\n  {\"type\":\"lugar\",\"title\":\"Mirador de Santa Luzia\",\"time\":\"15:30\",\"sub\":\"Vistas del barrio de Alfama\",\"lat\":38.7116,\"lon\":-9.1298,\"how\":\"tranvía 28 hasta Santa Luzia\",\"cat\":\"visita\"},\n  {\"type\":\"capa\",\"layer\":\"variable\",\"title\":\"Cena: elige una\",\"time\":\"20:30\",\"kids\":[[\"Tasca do Chico\",35,true],[\"Time Out Market\",30,false]]}\n ]}]}\n```\n\n## 4. Al terminar\n\nDile a la persona: «Copia el bloque, vuelve a NomadFlow y pulsa **Pegar la respuesta**». Si te pide cambios, devuelve el bloque completo otra vez.\n";
+const IAK='nomadflow-ia-v1';let IAON=false;try{IAON=localStorage.getItem(IAK)==='1'}catch(e){}
+function aiPrompt(){return AI_GUIDE+'\n---\nAhora empieza: preséntate en una frase y hazme las preguntas de la sección 1.'}
+function aiJsonFrom(txt){
+  txt=String(txt||'');if(txt.length>400000)throw new Error('grande');
+  const c=[];const re=/```[a-z]*\s*([\s\S]*?)```/gi;let m;while((m=re.exec(txt)))c.push(m[1]);
+  const a=txt.indexOf('{'),b=txt.lastIndexOf('}');if(a>=0&&b>a)c.push(txt.slice(a,b+1));
+  for(const x of c){const i=x.indexOf('{'),j=x.lastIndexOf('}');if(i<0||j<=i)continue;
+    try{const o=JSON.parse(x.slice(i,j+1));if(o&&o.v===1&&Array.isArray(o.days)&&o.days.length)return o}catch(e){}}
+  throw new Error('formato')}
+function aiClean(it,sub){
+  if(!it||typeof it!=='object')return null;
+  const o=Object.assign({},it);
+  const num=(v,lo,hi)=>typeof v==='number'&&isFinite(v)&&v>=lo&&v<=hi?v:null;
+  o.lat=num(o.lat,-90,90);o.lon=num(o.lon,-180,180);if(o.lat==null||o.lon==null){o.lat=null;o.lon=null}
+  if(typeof o.est!=='number'||!isFinite(o.est)||o.est<0||o.est>1e6)o.est=null;
+  if(typeof o.time!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(o.time))o.time='';
+  if(Array.isArray(o.subs))o.subs=o.subs.map(x=>aiClean(x,true)).filter(Boolean);
+  return o}
+function aiToTrip(txt){
+  const tp=aiJsonFrom(txt);
+  tp.days=tp.days.slice(0,30).map(d=>({title:d&&d.title,items:(d&&Array.isArray(d.items)?d.items:[]).slice(0,40).map(x=>aiClean(x)).filter(Boolean)}));
+  let st=typeof tp.start==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(tp.start)?tp.start:'';
+  if(st){const d=pd(st);if(isNaN(d)||st<addDays(todayISO(),-30)||st>addDays(todayISO(),1800))st=''}
+  if(!st)st=addDays(todayISO(),30);
+  tp.budget=typeof tp.budget==='number'&&tp.budget>=0&&tp.budget<1e6?tp.budget:0;
+  return fromTemplate(tp,st,tp.name)}
+function aiExtSheet(){
+  const a=ui.sheet;
+  if(a.step==='paste')return sheetW('Pegar la respuesta','<div class="sub" style="margin-top:0">Pega aquí lo que te ha devuelto tu IA. Basta con el bloque que empieza por <code>{"v":1</code>; si has copiado la respuesta entera, también vale.</div><textarea class="in code" id="f_aijson" placeholder="{&quot;v&quot;:1,…" aria-label="Respuesta de la IA" style="margin-top:12px;min-height:180px"></textarea><div class="note" style="margin-top:8px">NomadFlow revisa el contenido y solo usa texto, horas, coordenadas y enlaces https. Todo queda como borrador para que lo repases.</div>','<button class="btn ghost" style="flex:0 0 auto" data-act="aiExtBack">Atrás</button><button class="btn" data-act="aiExtMake">'+I.spark+'Crear viaje</button>');
+  return sheetW('Usa tu propia IA','<div class="sub" style="margin-top:0">Pídele el viaje a Claude, ChatGPT, Gemini o la IA que prefieras. Sin cuentas ni claves: tú copias y pegas.</div>'+
+   '<div class="card" style="margin-top:12px"><b>1. Copia las instrucciones</b><div class="mut" style="margin:4px 0 0">Llevan la guía de NomadFlow: qué preguntarte, cómo ordenar los días y en qué formato devolverte el viaje.</div></div>'+
+   '<div class="card" style="margin-top:8px"><b>2. Pégalas en tu IA</b><div class="mut" style="margin:4px 0 0">Te hará unas preguntas (desde dónde sales, cómo llegas al aeropuerto, fechas, gustos…) y te devolverá un bloque de código.</div></div>'+
+   '<div class="card" style="margin-top:8px"><b>3. Vuelve y pega la respuesta</b><div class="mut" style="margin:4px 0 0">NomadFlow lo revisa y crea el viaje. Los precios y horarios son orientativos: compruébalos antes de reservar.</div></div>',
+   '<button class="btn tonal" data-act="aiExtDl">Descargar guía (.md)</button><button class="btn tonal" data-act="aiExtCopy">'+I.copy+'Copiar instrucciones</button><button class="btn" data-act="aiExtNext">Ya tengo la respuesta</button>')}
+
 const PUBURL='https://orderhouse94-boop.github.io/nomadflow-prueba/';
 function linkOf(code){const base=/^https?:/.test(location.protocol)?location.origin+location.pathname:PUBURL;return base+'#'+code}
 function linkBtn(){return '<button class="btn tonal" data-act="copyLink">'+I.copy+'Copiar enlace</button>'+(navigator.share?'<button class="btn" data-act="shareLink">Enviar enlace…</button>':'')}
@@ -4512,7 +4649,7 @@ function fromTemplate(tp,start,name){
   const days=tp.days.slice(0,30).map((d,i)=>({id:nid('d'),title:str(d.title,80),date:addDays(start,i),items:(Array.isArray(d.items)?d.items:[]).slice(0,40).map(function cv(o,ix,arr,sub){
     const ty=['lugar','reserva','nota','lista','capa'].includes(o.type)?o.type:'lugar';
     const lat=typeof o.lat==='number'?o.lat:null,lon=typeof o.lon==='number'?o.lon:null;
-    const it={id:nid('i'),type:ty,title:str(o.title,120),time:str(o.time,5),sub:str(o.sub,160),lat,lon};{const u=safeUrl(typeof o.url==='string'?o.url:'');if(u&&(ty==='lugar'||ty==='reserva'))it.url=u}if(LCOL[o.color])it.color=o.color;if(SCAT[o.cat])it.cat=o.cat;
+    const it={id:nid('i'),type:ty,title:str(o.title,120),time:str(o.time,5),sub:str(o.sub,160),lat,lon};{const u=safeUrl(typeof o.url==='string'?o.url:'');if(u&&(ty==='lugar'||ty==='reserva'))it.url=u}if(LCOL[o.color])it.color=o.color;if(SCAT[o.cat])it.cat=o.cat;if((ty==='lugar'||ty==='reserva')&&typeof o.how==='string'&&o.how.trim())it.how=str(o.how.trim(),120);
     if(ty==='reserva'){if(RK[o.kind])it.kind=o.kind;it.status='pendiente';it.estCost=typeof o.est==='number'?o.est:null;it.expId=null}
     if(ty==='nota')it.text=str(o.text,400);
     if(ty==='lista')it.checks=(Array.isArray(o.checks)?o.checks:[]).slice(0,30).map(t=>({t:str(t,100),done:false}));
@@ -4736,7 +4873,8 @@ const A={
  brochureDl(){brochureSave(false)},
  brochureOpen(){brochureSave(true)},
  dupTrip(){if(!guard('edit'))return;const t=T(),c=fromTemplate(toTemplate(t),t.start,t.name+' (copia)');S.trips.unshift(c);ui.sheet=null;ui.screen='home';ui.tripId=null;toast('Viaje duplicado');render()},
- delTrip(){if(!guard('admin'))return;if(ui.sure!=='del'){ui.sure='del';render();return}S.trips=S.trips.filter(t=>t.id!==ui.tripId);ui.sheet=null;ui.sure=null;ui.screen='home';ui.tripId=null;toast('Viaje eliminado');render()},
+ delTrip(){if(!guard('admin'))return;if(ui.sure!=='del'){ui.sure='del';render();return}const tt=T();if(tt&&tt.cloud){cloudLeave(tt).then(()=>A.delTripGo()).catch(e=>{ui.sure=null;toast(cloudErr(e)+' No se ha borrado.')});return}A.delTripGo()},
+ delTripGo(){S.trips=S.trips.filter(t=>t.id!==ui.tripId);ui.sheet=null;ui.sure=null;ui.screen='home';ui.tripId=null;save();toast('Viaje eliminado');render()},
  /* elementos */
  addItemMenu(){if(!guard('edit'))return;openSheet({type:'addMenu'})},
  addSub(el){if(!guard('edit'))return;openSheet({type:'addMenu',parent:el.dataset.id})},
@@ -4924,12 +5062,31 @@ const A={
  /* plantillas */
  openShare(){openSheet({type:'share',code:enc(toTemplate(T()))})},
  inviteCode(){if(!guard('admin'))return;const t=T();openSheet({type:'invite',code:encTrip(toInvite(t))})},
- joinAs(el){const t=T(),p=pers(t,el.dataset.id);if(!p)return;p.claimed=true;delete t.join;meEn(t,p.id);ui.joinNew=false;toast('¡Hola, '+p.name+'! Ya estás dentro con tu perfil.');render()},
+ joinAs(el){const t=T(),p=pers(t,el.dataset.id);if(!p)return;p.claimed=true;delete t.join;meEn(t,p.id);if(t.cloud){t.cloud.sig='';cloudSoon(300)}ui.joinNew=false;toast('¡Hola, '+p.name+'! Ya estás dentro con tu perfil.');render()},
  joinNewOpen(){ui.joinNew=true;render();setTimeout(()=>{const i=document.getElementById('f_jname');i&&i.focus()},30)},
  joinNew(){const t=T(),n=(val('f_jname')||'').trim().slice(0,30);if(!n){toast('Escribe tu nombre');return}
    const ex=t.people.find(p=>p.name.toLowerCase()===n.toLowerCase());if(ex){toast('Ya hay alguien llamado «'+ex.name+'». Si eres tú, pulsa tu nombre en la lista.');return}
    const id=pers(t,S.me)?'u'+uid():S.me;t.people.push(Object.assign(P(id,n,'editor',t.people.length%5),{claimed:true}));S.me=id;delete t.join;ui.joinNew=false;toast('¡Bienvenido, '+n+'!');render()},
  copyCode(){copy(ui.sheet.code)},
+ iaToggle(){IAON=!IAON;try{localStorage.setItem(IAK,IAON?'1':'0')}catch(e){}render()},
+ aiExtOpen(){openSheet({type:'aiExt',step:'copy'})},
+ aiExtCopy(){copy(aiPrompt())},
+ aiExtDl(){try{const b=new Blob([AI_GUIDE],{type:'text/markdown'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='guia-nomadflow.md';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}catch(e){copy(AI_GUIDE)}},
+ aiExtNext(){ui.sheet={type:'aiExt',step:'paste'};render()},
+ aiExtBack(){ui.sheet={type:'aiExt',step:'copy'};render()},
+ aiExtMake(){const raw=val('f_aijson');if(!raw||!raw.trim()){toast('Pega primero la respuesta de tu IA');return}
+   try{const t=aiToTrip(raw);S.trips.unshift(t);ui.tripId=t.id;ui.screen='trip';ui.dayIdx=0;ui.sheet=null;save();toast('Viaje creado como borrador. Revisa horas y precios.');render()}
+   catch(e){toast('No encuentro un viaje válido. Pídele a tu IA: «Dame solo el bloque JSON final de NomadFlow».')}},
+ cloudLogin(){const sh=ui.sheet;if(sh&&sh.mode==='join'&&sh.code)pendSet(sh.code);cloudLoginGo()},
+ async cloudLogout(){try{const sb=await cloudLib();await sb.auth.signOut()}catch(e){}CL.user=null;ui.sheet=null;toast('Has salido de la cuenta. Tus viajes siguen en este móvil.');render()},
+ async cloudStart(){if(!guard('admin'))return;const t=T();
+   if(!CL.user){try{await cloudLib()}catch(e){toast(cloudErr(e));return}if(!CL.user){openSheet({type:'cloud',mode:'login'});return}}
+   try{toast('Guardando en la nube…');await cloudCreate(t);openSheet({type:'cloud',mode:'trip',code:'c.'+t.cloud.code})}catch(e){toast(cloudErr(e))}},
+ cloudOpen(){const t=T();if(!t||!t.cloud)return;openSheet({type:'cloud',mode:'trip',code:'c.'+t.cloud.code})},
+ async cloudSyncNow(){const t=T();if(!t||!t.cloud)return;try{const r=await cloudSync(t);toast(r==='same'?'Todo al día':r==='pushed'?'Cambios subidos':r==='pulled'?'Cambios descargados':'Sincronizado')}catch(e){toast(cloudErr(e))}},
+ cloudJoinGo(){const sh=ui.sheet;if(sh&&sh.code)cloudJoin(sh.code.slice(2))},
+ async cloudLeave(){const t=T();if(!t||!t.cloud)return;if(ui.sure!=='cl'){ui.sure='cl';render();return}
+   try{await cloudLeave(t);delete t.cloud;ui.sheet=null;ui.sure=null;save();toast('Este viaje ya no se sincroniza. Sigue en tu móvil.');render()}catch(e){ui.sure=null;toast(cloudErr(e))}},
  copyLink(){copy(linkOf(ui.sheet.code))},
  shareLink(){const u=linkOf(ui.sheet.code);try{navigator.share({title:'NomadFlow',text:'Te invito a un viaje en NomadFlow:',url:u}).catch(()=>{})}catch(e){copy(u)}},
  openBackup(){openSheet({type:'backup',code:backupCode(),mode:'add'})},
@@ -5105,6 +5262,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.sheet)closeSheet
 delete S.fresh;
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 applyTheme();
+try{if(cloudOK()&&(localStorage.getItem('nomadflow-auth')||/[?&]code=/.test(location.search)))cloudLib().catch(()=>{})}catch(e){}
+setInterval(()=>{if(!document.hidden)cloudSyncAll()},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudSoon(500)});
+try{const h0=decodeURIComponent((location.hash||'').slice(1)).trim();if(/^c\.[a-f0-9]{12}$/.test(h0)){pendSet(h0);ui.sheet={type:'cloud',mode:'join',code:h0};try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}}catch(e){}
 try{const h=decodeURIComponent((location.hash||'').slice(1)).trim();if(/^NF[123]\.[A-Za-z0-9+\/=_-]{20,}$/.test(h)){ui.preCode=h;ui.sheet={type:'import'};try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}}catch(e){}
 render();
 })();
