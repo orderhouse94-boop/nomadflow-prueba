@@ -3085,11 +3085,13 @@ function balances(t){const b={};t.people.forEach(p=>b[p.id]=0);t.expenses.forEac
 function transfers(b){const d=[],c=[];for(const k in b){if(b[k]<-0.005)d.push({id:k,a:-b[k]});else if(b[k]>0.005)c.push({id:k,a:b[k]})}d.sort((x,y)=>y.a-x.a);c.sort((x,y)=>y.a-x.a);const out=[];let i=0,j=0;while(i<d.length&&j<c.length){const m=Math.min(d[i].a,c[j].a);out.push({from:d[i].id,to:c[j].id,amount:Math.round(m*100)/100});d[i].a-=m;c[j].a-=m;if(d[i].a<0.005)i++;if(c[j].a<0.005)j++}return out}
 function sortedAll(d,t){if(d.manual)return d.items.slice();const key=it=>{if(it.time)return it.time;if(it.type==='gasto'){const e=t.expenses.find(e=>e.id===it.expId);if(e&&e.time)return e.time}return '99:99'};return d.items.map((it,i)=>[it,i]).sort((a,b)=>{const ka=key(a[0]),kb=key(b[0]);return ka<kb?-1:ka>kb?1:a[1]-b[1]}).map(x=>x[0])}
 const subsOf=t=>t.subs||[];
-const canSee=(t,it)=>{const v=it&&it.vis;if(!v)return true;if(v.slice(0,2)==='p:')return v.slice(2)===S.me;if(v.slice(0,2)==='s:'){const g=subsOf(t).find(x=>x.id===v.slice(2));return !g||(g.m||[]).includes(S.me)}return true};
+const canSee=(t,it)=>{const v=it&&it.vis;if(!v)return true;if(v.slice(0,2)==='p:')return v.slice(2)===S.me;if(v.slice(0,2)==='m:')return v.slice(2).split(',').includes(S.me);if(v.slice(0,2)==='s:'){const g=subsOf(t).find(x=>x.id===v.slice(2));return !g||(g.m||[]).includes(S.me)}return true};
 function sortedItems(d,t){return sortedAll(d,t).filter(it=>canSee(t,it))}
-function visTag(it,t){const v=it.vis;if(!v)return '';let n='';if(v.slice(0,2)==='p:')n='Solo tú';else{const g=subsOf(t).find(x=>x.id===v.slice(2));n=g?g.name:''}return n?'<div class="vtag">'+I.people+esc(n)+'</div>':''}
-function visField(t,it){if(t.people.length<2)return '';const mine=subsOf(t).filter(g=>(g.m||[]).includes(S.me)),cur=!it.vis?'all':(it.vis==='p:'+S.me?'p':it.vis);
-  return fld('¿Quién lo ve?',chips('vis',[['all','Todo el grupo'],['p','Solo yo']].concat(mine.map(g=>['s:'+g.id,g.name])),cur)+'<div class="note" style="margin-top:6px">Quien no esté ahí no lo verá en su pantalla. Sirve para ordenarse, no es un secreto: los datos viajan con el viaje.'+(mine.length?'':' Para crear un subgrupo, por ejemplo «Los de Olesa», abre Participantes.')+'</div>')}
+function visTag(it,t){const v=it.vis;if(!v)return '';let n='';if(v.slice(0,2)==='p:')n='Solo tú';else if(v.slice(0,2)==='m:')n=v.slice(2).split(',').map(id=>id===S.me?'Tú':pname(t,id)).join(', ');else{const g=subsOf(t).find(x=>x.id===v.slice(2));n=g?g.name:''}return n?'<div class="vtag">'+I.people+esc(n)+'</div>':''}
+function visField(t,it){if(t.people.length<2)return '';const mine=subsOf(t).filter(g=>(g.m||[]).includes(S.me)),v=it.vis||'',ml=v.slice(0,2)==='m:'?v.slice(2).split(','):[],cur=!v?'all':(v==='p:'+S.me?'p':(ml.length?'':v));
+  return fld('¿Quién lo ve?',chips('vis',[['all','Todo el grupo'],['p','Solo yo']].concat(mine.map(g=>['s:'+g.id,g.name])),cur)+
+   '<div class="lbl" style="margin-top:10px">O elige personas concretas</div>'+chips('vispeople',t.people.filter(p=>p.id!==S.me).map(p=>[p.id,p.name]),ml,true)+
+   '<div class="note" style="margin-top:6px">Si marcas a alguien, solo lo veréis esas personas y tú. Quien no esté ahí no lo verá en su pantalla. Sirve para ordenarse, no es un secreto: los datos viajan con el viaje.'+(mine.length?'':' Para un grupo fijo, por ejemplo «Los de Olesa», crea un subgrupo en Participantes.')+'</div>')}
 const itemCost=(it,t)=>{if(it.type==='gasto'||it.expId){const e=t.expenses.find(e=>e.id===it.expId);return e?e.amount:null}return it.estCost==null?null:it.estCost};
 function tripStatus(t){const now=new Date(),s=pd(t.start),e=pd(t.end);if(t.draft)return 'Borrador';if(now>e)return 'Finalizado';if(now>=s)return 'En curso';const d=Math.ceil((s-now)/864e5);return d===1?'Mañana':'En '+d+' días'}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2400)}
@@ -4437,7 +4439,7 @@ function calHolder(){const sh=ui.sheet;if(sh.type==='ai'){readAiForm();return sh
 function toTemplate(t){
   return {v:1,name:t.name,dest:t.dest,region:t.region||'xx',budget:t.budget||0,days:t.days.slice(0,30).map(d=>({title:d.title,items:d.items.slice(0,40).map(function cv(it,ix,arr,sub){
     if(it.type==='gasto')return null;
-    if(!sub&&it.vis&&it.vis.slice(0,2)==='p:')return null;
+    if(!sub&&it.vis&&(it.vis.slice(0,2)==='p:'||it.vis.slice(0,2)==='m:'))return null;
     const c=itemCost(it,t);
     const o={color:LCOL[it.color]?it.color:undefined,url:safeUrl(it.url)||undefined,type:it.type,title:it.title||'',time:it.time||'',sub:it.sub||'',text:it.text||'',lat:it.lat==null?null:it.lat,lon:it.lon==null?null:it.lon,status:it.status||'pendiente',est:c,kind:RK[it.kind]?it.kind:undefined,cat:SCAT[it.cat]?it.cat:undefined};
     if(!sub&&it.vis&&it.vis.slice(0,2)==='s:'){const sg=subsOf(t).find(x=>x.id===it.vis.slice(2));if(sg)o.vs=sg.name}
@@ -4970,7 +4972,7 @@ const A={
      it.title=title;if(kind==='lista'){it.type='lista';const old=it.checks||[];it.checks=lines.map(l=>{const o=old.find(o=>o.t===l)||{};return {t:l,done:!!o.done,who:o.who,rem:o.rem}});delete it.text}else{it.type='nota';it.text=lines.join('\n');delete it.checks}}
    else if(ty==='capa'){it.title=title;it.layer=getSel('layer')[0]||'variable';const old=it.children||[];{const c=getSel('lcol')[0];if(LCOL[c])it.color=c;else delete it.color}it.time=val('f_time');it.children=val('f_text').split('\n').map(x=>x.trim()).filter(Boolean).map(l=>{const j=l.lastIndexOf('·'),num=j>=0?l.slice(j+1).trim():'',hasC=j>=0&&/^[0-9]+([.,][0-9]+)?$/.test(num);const nm=(hasC?l.slice(0,j):l).trim();return {t:nm,cost:hasC?parseFloat(num.replace(',','.')):0,on:(old.find(o=>o.t===nm)||{}).on||false}})}
    if(ty!=='capa'){const c=getSel('lcol')[0];if(LCOL[c])it.color=c;else delete it.color}
-   if(!sh.parent&&document.querySelector('.chips[data-g="vis"]')){const v=getSel('vis')[0];if(v==='p')it.vis='p:'+S.me;else if(v&&v.slice(0,2)==='s:')it.vis=v;else delete it.vis}
+   if(!sh.parent&&document.querySelector('.chips[data-g="vis"]')){const pp=getSel('vispeople'),v=getSel('vis')[0];if(pp.length)it.vis='m:'+[S.me].concat(pp).join(',');else if(v==='p')it.vis='p:'+S.me;else if(v&&v.slice(0,2)==='s:')it.vis=v;else delete it.vis}
    if(sh.parent){const pf=findItem(t,sh.parent);if(pf){pf.it.subs=pf.it.subs||[];if(!pf.it.subs.includes(it)){if(pf.it.subs.length>=20){toast('Máximo 20 elementos dentro de una capa');return}pf.it.subs.push(it)}
      if(it.expId){const e=t.expenses.find(e=>e.id===it.expId);if(e)e.dayId=toDay.id}
      ui.open[sh.parent]=true;ui.sheet=null;toast(sh.isNew?'Añadido a la capa':'Cambios guardados');render();return}}
