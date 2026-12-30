@@ -3553,7 +3553,11 @@ function parseRoute(text){
         const o=u.searchParams.get('origin'),d=u.searchParams.get('destination'),w=u.searchParams.get('waypoints');
         if(o)stops.push(mk(o));if(w)w.split('|').forEach(x=>x.trim()&&stops.push(mk(x)));if(d)stops.push(mk(d));
       }else{
-        const m=u.pathname.match(/\/maps\/dir\/(.*)$/);if(!m)return {err:'url'};
+        const m=u.pathname.match(/\/maps\/dir\/(.*)$/);
+        if(!m){/* Google a veces da la ruta como /maps/place/…/data=…!2sNombre!2m2!1dLON!2dLAT… */
+          for(const r of u.pathname.matchAll(/!2s([^!]+)!2m2!1d(-?\d+\.\d+)!2d(-?\d+\.\d+)/g)){let nm=r[1];try{nm=decodeURIComponent(nm.replace(/\+/g,' '))}catch(e){}stops.push({title:nm.slice(0,120),lat:+r[3],lon:+r[2]})}
+          if(stops.length<2)return {err:(stops.length||/\/maps\/place\//.test(u.pathname))?'one':'url'};
+          return {stops:stops.slice(0,15)}}
         const segs=[];for(const sg of m[1].split('/')){if(!sg||sg.startsWith('@')||sg.startsWith('data='))break;let d=sg;try{d=decodeURIComponent(sg.replace(/\+/g,' '))}catch(e){}segs.push(d)}
         segs.forEach(x=>stops.push(mk(x)));
         const pairs=[...u.pathname.matchAll(/!1d(-?\d+\.\d+)!2d(-?\d+\.\d+)/g)].map(r=>[+r[2],+r[1]]);
@@ -5199,6 +5203,7 @@ const A={
  saveRoute(){const t=T(),sh=ui.sheet;if(!guard('edit'))return;
    const r=parseRoute(val('f_route'));
    if(r.err==='short'){toast('Ese enlace corto no se puede leer desde aquí. Ábrelo en el navegador y copia la dirección larga, o escribe las paradas');return}
+   if(r.err==='one'){toast('Ese enlace es de un solo lugar. En Google Maps pulsa «Cómo llegar», pon origen y destino y copia ese enlace');return}
    if(r.err){toast(r.err==='vacio'?'Pega un enlace o escribe las paradas':'No reconozco ese enlace');return}
    if(r.stops.length<2&&!r.note){toast('Hacen falta al menos dos paradas');return}
    const mode=getSel('rmode')[0]||'driving',stopMin=+(getSel('rstop')[0]||15),dep=val('f_rtime')||'09:00',sp=RSPEED[mode]||80;
